@@ -18,7 +18,7 @@
   page.innerHTML = `
   <div class="subtabs" role="tablist" aria-label="SIBO tools">${VIEWS.map(([id, t], i) => `<button type="button" role="tab" id="t-${id}" aria-controls="v-${id}" data-view="${id}" aria-selected="${!i}">${t}</button>`).join("")}</div>
   <div id="v-test" role="tabpanel" aria-labelledby="t-test">
-    <div class="head"><h2>SIBO breath test</h2><div class="acts"><button class="btn" type="button" id="s-example">Load example</button><button class="btn" type="button" id="s-reset">Start again</button><button class="btn main" type="button" id="s-copy" disabled>Copy summary</button></div></div>
+    <div class="head"><h2>SIBO breath test</h2><div class="acts"><button class="btn" type="button" id="s-example">Load example</button><button class="btn" type="button" id="s-reset">Start again</button><button class="btn main" type="button" id="s-copy" disabled>Create report</button></div></div>
     <div class="cols"><form class="form" id="s-form" autocomplete="off" onsubmit="return false">
       <section class="sec"><h3>Test</h3>
         <div class="grid2"><label class="field"><span>Substrate</span><select name="substrate">${["Lactulose", "Glucose", "Lactose", "Fructose"].map((s) => opt(s, s)).join("")}</select></label>
@@ -62,8 +62,8 @@
   }
 
   /* ---- The trace ---- */
-  function chart(r) {
-    const small = out.clientWidth < 560, W = small ? 340 : 640, H = small ? 240 : 270, m = { l: 34, r: 14, t: 14, b: 34 }, pts = r.series;
+  function chart(r, forReport) {
+    const small = !forReport && out.clientWidth < 560, W = small ? 340 : 640, H = forReport ? 190 : small ? 240 : 270, m = { l: 34, r: 14, t: 14, b: 34 }, pts = r.series;
     const xMax = Math.max(r.d.duration, 90), vals = pts.flatMap((p) => [p.dH2, p.ch4]).filter((v) => v !== null);
     const thr = r.isSibo ? S.nacRise : S.carbRise;
     const raw = Math.max(thr * 1.25, ...vals), step = [5, 10, 20, 25, 50, 100, 200].find((s) => raw / s <= 5) || 500, yMax = Math.ceil(raw / step) * step;
@@ -161,7 +161,7 @@
   });
   $("s-example").addEventListener("click", function () { form.reset(); const x = L.EXAMPLE; form.elements.substrate.value = x.substrate; form.elements.dose.value = x.dose; form.elements.analyser.value = x.analyser; setRows(x.rows); render(); App.toast("Example loaded. Not a real patient."); });
   $("s-reset").addEventListener("click", () => { blank(); render(); window.scrollTo(0, 0); });
-  $("s-copy").addEventListener("click", () => last && App.copy(L.summary(last.i, last.r, S)));
+  $("s-copy").addEventListener("click", () => last && ReportPage.open("sibo", { i: last.i, r: last.r, S: Object.assign({}, S) }));
   $("s-pre").addEventListener("input", renderPre);
   $("s-set").addEventListener("input", function (e) {
     const v = Number(e.target.value); if (e.target.value === "" || isNaN(v) || v < 0) return;
@@ -172,5 +172,5 @@
   $("s-defaults").addEventListener("click", function () { S = L.defaults(); try { localStorage.removeItem(STORE); } catch (e) { /* fine */ } renderSettings(); render(); App.toast("Defaults restored"); });
 
   blank(); renderPre(); renderSettings();
-  window.SiboPage = { render };
+  window.SiboPage = { render, reportChart: (r) => chart(r, true).html.replace(/ id="s-(cross|tip)"/g, "") };
 })();

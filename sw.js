@@ -1,6 +1,6 @@
 /* Offline support. Always tries the internet first, so updates show up straight away. */
 const CACHE = "gi-calculators";
-const FILES = ["./", "index.html", "css/styles.css", "js/polyp-logic.js", "js/sibo-logic.js", "js/sibo-reference.js", "js/polyp-page.js", "js/sibo-page.js", "js/app.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const FILES = ["./", "index.html", "css/styles.css", "js/polyp-logic.js", "js/sibo-logic.js", "js/sibo-reference.js", "js/polyp-page.js", "js/sibo-page.js", "js/report-logic.js", "js/report-page.js", "js/app.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); });
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {

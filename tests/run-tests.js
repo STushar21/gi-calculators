@@ -68,4 +68,33 @@ is("lactose late rise has no colonic flag", sibo([[0, 5, 2], [90, 6, 2], [120, 4
 is("no baseline blocked", sibo([[15, 5, 2], [30, 6, 2]]).ready, false);
 is("pre-test high", S.preTest({ motility: true, bloating: true, ppi: true, mimics: true }, false).band, "High");
 is("pre-test alarm", S.preTest({ motility: true }, true).band, "Investigate first");
+
+/* ---- Reports ---- */
+global.SiboReference = undefined;
+const R = require("../js/report-logic.js");
+const si = (a, o) => { const i = Object.assign({ substrate: "Lactulose", dose: 10, analyser: "bench", correct: true, prep: okPrep, rows: rows(a) }, o); return { i, r: S.evaluate(i, D) }; };
+const out = (x, alt) => R.siboOutcome(x.r, D, alt !== false);
+const exi = si(S.EXAMPLE.rows), late = [[0, 5, 2, 5], [15, 6, 2, 5], [60, 10, 2, 5], [90, 26, 2, 5], [120, 30, 2, 5]];
+is("report: example is positive", out(exi), "positive"); is("report: example unclear if alternative not accepted", out(exi, false), "unclear");
+is("report: borderline is unclear", out(si(late)), "unclear");
+is("report: poor prep needs repeating", out(si(S.EXAMPLE.rows, { prep: Object.assign({}, okPrep, { diet: false }) })), "repeat");
+is("report: methane only", out(si([[0, 5, 2, 5], [15, 6, 9, 5], [60, 8, 14, 5], [120, 12, 15, 5]])), "methane");
+is("report: plain negative", out(si([[0, 5, 2, 5], [15, 6, 2, 5], [60, 8, 2, 5], [120, 12, 2, 5]])), "negative");
+is("report: short negative needs repeating", out(si([[0, 5, 2, 5], [15, 6, 2, 5], [60, 11, 2, 5]])), "repeat");
+is("report: flat trace is unclear", out(si([[0, 5, 2, 5], [15, 6, 2, 5], [120, 6, 2, 5]])), "unclear");
+const pi = (polyps, o) => { const i = Object.assign({ age: 62, cfs: null, comorbid: {}, stage: "baseline", prior: "", prep: true, caecum: true, complete: true, polyps: Object.assign({}, zero, polyps), lifetime: null, large: "none", unclear: false, cancer: "none", family: "none", syn: {} }, o); return { i, r: P.evaluate(i) }; };
+const ph = (x, o) => R.polypPatient(x.i, x.r, Object.assign({ next: "x", date: "2026-12-18" }, o)), top = (rep) => rep.blocks[0].text;
+is("patient: none", top(ph(pi({ aSmall: 1 }))), "You do not need a follow-up colonoscopy");
+is("patient: 3 years", top(ph(pi({ aSmall: 5 }))), "Your next colonoscopy is due in 3 years");
+is("patient: due date", R.due("2026-12-18", { lo: 3, hi: 3 }), "around December 2029"); is("patient: due range", R.due("2026-12-18", { lo: 2 / 12, hi: 0.5 }), "between February 2027 and June 2027");
+is("patient: site check", top(ph(pi({ aLarge: 1 }, { large: "piecemeal" }))), "We need to check the area in 2 to 6 months");
+is("patient: relative under 50 is not told no follow-up", top(ph(pi({ aSmall: 1 }, { family: "fdrUnder50" }))), "Your follow-up will be planned individually");
+is("patient: Lynch planned individually", top(ph(pi({}, { syn: { lynch: true } }))), "Your follow-up will be planned individually");
+is("patient: poor prep", top(ph(pi({}, { prep: false }))), "You need another examination");
+is("patient: cancer blocked", !!R.polypChecks(pi({}, { cancer: "polypR0" }).i, pi({}, { cancer: "polypR0" }).r).blocked, true);
+const frail = pi({ aSmall: 5 }, { cfs: 8, comorbid: { chf: true } }), ft = R.toText(ph(frail), {});
+is("patient: stopping needs a discussion", !!R.polypChecks(frail.i, frail.r).confirm, true);
+is("patient: no frailty or life expectancy wording", /frail|life expectancy|charlson/i.test(ft), false);
+const gen = pi({ aSmall: 1 }, { lifetime: 12 });
+is("patient: genetics hidden until discussed", /genetic/i.test(R.toText(ph(gen), {})), false); is("patient: genetics shown once discussed", /genetics team/.test(R.toText(ph(gen, { genetics: true }), {})), true);
 console.log(pass + " checks passed, " + fail + " failed."); process.exit(fail ? 1 : 0);

@@ -23,7 +23,7 @@
 
   page.innerHTML = `
   <div class="head"><h2>Polyp surveillance</h2>
-    <div class="acts"><button class="btn" type="button" id="p-reset">Start again</button><button class="btn main" type="button" id="p-copy" disabled>Copy summary</button></div></div>
+    <div class="acts"><button class="btn" type="button" id="p-reset">Start again</button><button class="btn main" type="button" id="p-copy" disabled>Create report</button></div></div>
   <div class="cols">
   <form class="form" id="p-form" autocomplete="off" onsubmit="return false">
     <section class="sec"><h3>Patient</h3>
@@ -116,6 +116,6 @@
   });
   form.addEventListener("focusin", (e) => { if (e.target.matches(".step input")) e.target.select(); });
   document.getElementById("p-reset").addEventListener("click", function () { form.reset(); render(); window.scrollTo(0, 0); });
-  document.getElementById("p-copy").addEventListener("click", () => last && App.copy(L.summary(last.i, last.r)));
+  document.getElementById("p-copy").addEventListener("click", () => last && ReportPage.open("polyp", last));
   window.PolypPage = { render };
 })();

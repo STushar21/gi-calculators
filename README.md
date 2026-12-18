@@ -57,6 +57,8 @@ After one visit it also opens without a connection.
 
 **Connecting Claude to VS Code:** open **Extensions** on the left, search for **Claude Code** (publisher: Anthropic), install it and sign in. It can then edit these files directly, and you approve the changes. `CLAUDE.md` tells it the rules of this project. Check that your Claude plan includes it: https://docs.claude.com/en/docs/claude-code/overview
 
+**If Claude gives you a whole new zip:** unzip it, open the new folder, select everything inside (**Cmd + A**), copy it, and paste into your existing `gi-calculators` folder. Choose **Replace** for each item. Keep your existing folder itself, because it holds the link to GitHub.
+
 ## What each file does
 
 | File | Purpose |
@@ -68,9 +70,24 @@ After one visit it also opens without a connection.
 | `js/sibo-logic.js` | Breath test rules and default thresholds |
 | `js/sibo-page.js` | Breath test form, chart and results |
 | `js/sibo-reference.js` | Reference tables from the workbook |
+| `js/report-logic.js` | Report wording, and the rules for what patients are told |
+| `js/report-page.js` | Report window and template |
 | `js/app.js` | Tabs and the copy button |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Home screen icon and offline use |
 | `tests/run-tests.js` | Checks of the rules (optional) |
+
+## Reports
+
+**Create report** makes a doctor or patient report, for either calculator. All four use one template: `sheet()` in `js/report-page.js`, styled under "THE REPORT TEMPLATE" in `css/styles.css`. The wording is in `js/report-logic.js`.
+
+- BSG/AGIP decides the SIBO result. BSG decides the polyp plan. The doctor report still shows every criterion and guideline.
+- A patient report can't be printed until a clinician adds what happens next and ticks the review box. Any change after that clears the tick.
+- Patient results are positive, raised methane, negative, unclear or needs repeating. The clinician can change the suggestion.
+- A rise of 10 ppm within 60 minutes counts as positive unless you untick it under **Local policy**. Only some centres use this cut-off.
+- No patient report is offered when cancer is recorded. Frailty, life expectancy and flags are left out. The window lists what was left out.
+- A patient with a family history that needs its own colonoscopy plan is told that follow-up will be planned individually.
+- The hospital heading and contact are remembered on the device. Nothing else typed in the window is saved.
+- Have the patient wording checked by your patient information team before use.
 
 ## Clinical points to review
 
@@ -100,6 +117,6 @@ After one visit it also opens without a connection.
 
 ## Privacy and governance
 
-- Nothing typed about a patient is saved or sent. Only edited SIBO thresholds are remembered, on that device.
+- Nothing typed about a patient is saved or sent. Only edited SIBO thresholds and the report heading are remembered, on that device.
 - Do not add names or NHS numbers, and do not add patient storage without your Trust's information governance team.
 - Software that gives patient-specific recommendations can count as a medical device in the UK, whatever its disclaimer says. Ask your Trust's digital or clinical safety team before colleagues use it for patient care.

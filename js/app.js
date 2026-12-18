@@ -6,17 +6,17 @@ window.App = (function () {
   const peeks = {};
   let current = null, timer;
 
-  function toast(text) { toastEl.textContent = text; toastEl.classList.add("on"); clearTimeout(timer); timer = setTimeout(() => toastEl.classList.remove("on"), 2200); }
+  function toast(text) { const d = document.querySelector("dialog[open]"); (d || document.body).appendChild(toastEl); toastEl.textContent = text; toastEl.classList.add("on"); clearTimeout(timer); timer = setTimeout(() => toastEl.classList.remove("on"), 2200); }
 
-  async function copy(text) {
+  async function copy(text, host) {
     try { await navigator.clipboard.writeText(text); toast("Summary copied"); return; } catch (e) { /* try the older way */ }
-    const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+    const t = document.createElement("textarea"); t.value = text; (host || document.body).appendChild(t); t.select();
     let ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* show it below */ }
     t.remove();
     if (ok) return toast("Summary copied");
     const box = document.createElement("section"); box.className = "box";
     box.innerHTML = "<h3>Copy this text</h3><textarea class='manual' readonly></textarea>"; box.querySelector("textarea").value = text;
-    document.querySelector("#page-" + current + " .results").prepend(box);
+    (host ? host.querySelector(".r-view") : document.querySelector("#page-" + current + " .results")).prepend(box);
   }
 
   /* The bar at the bottom of the phone screen that shows the answer as you type */
