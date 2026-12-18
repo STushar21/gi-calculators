@@ -1,6 +1,6 @@
 # GI Calculators: setup guide
 
-Two calculators on one website: polyp surveillance and SIBO breath test.
+Three calculators on one website: polyp surveillance, SIBO breath test, and endoscopy at 75 and over.
 No coding knowledge needed. Do the steps in order.
 
 ## 1. Open it on your Mac
@@ -69,6 +69,8 @@ After one visit it also opens without a connection.
 | `js/polyp-page.js` | Polyp form and results |
 | `js/sibo-logic.js` | Breath test rules and default thresholds |
 | `js/sibo-page.js` | Breath test form, chart and results |
+| `js/elder-logic.js` | Endoscopy 75+ rules, matrix and scoring |
+| `js/elder-page.js` | Endoscopy 75+ form and results |
 | `js/sibo-reference.js` | Reference tables from the workbook |
 | `js/report-logic.js` | Report wording, and the rules for what patients are told |
 | `js/report-page.js` | Report window and template |
@@ -87,6 +89,7 @@ After one visit it also opens without a connection.
 - No patient report is offered when cancer is recorded. Frailty, life expectancy and flags are left out. The window lists what was left out.
 - A patient with a family history that needs its own colonoscopy plan is told that follow-up will be planned individually.
 - The hospital heading and contact are remembered on the device. Nothing else typed in the window is saved.
+- For endoscopy 75+, the clinician chooses what the patient is told: recommended, to be discussed, not planned, or declined. "Not planned" also needs a tick that it has been discussed.
 - Have the patient wording checked by your patient information team before use.
 
 ## Clinical points to review
@@ -114,6 +117,20 @@ After one visit it also opens without a connection.
 2. No baseline symptom score: shows "not recorded". The workbook treats it as zero.
 3. A glucose test positive only on the BSG/AGIP alternative criterion: shows "equivocal". The workbook says negative by all criteria.
 4. The "late-only rise, likely colonic" flag is off for lactose and fructose, where a late rise is expected.
+
+**Endoscopy 75+: differences from the workbook**
+
+1. A half-completed SMSA holds the result back. The workbook ignores it, which can under-call complexity.
+2. The advance decision prompt says to check whether the decision refuses the procedure, because a valid refusal is binding. The workbook says only that DNACPR/ADRT is not a contraindication.
+3. Extra prompts for the comorbidity flags come from Table 6 of the document.
+4. The 10-year survival estimate is left out, because the workbook itself warns it overstates survival in frail people.
+5. The matrix can't be edited on the page, so a governed rule can't change by accident. It is `MATRIX` in `js/elder-logic.js`.
+6. There is no case log on the site. **Copy audit row** copies one case to paste into the workbook's Audit Log sheet at column B. Add the reference, decision and complication there. Its formulas for that row are replaced by the site's values.
+
+**Endoscopy 75+: to review**
+
+- ERCP always counts as high complexity. A patient with cholangitis and CFS 7 therefore moves from class D to E, and the result becomes "only if it changes comfort-focused care".
+- The workbook's Audit Log has no column for ERCP grade, so typing a grade 4 case in by hand gives a class one better than the Decision Tool. Pasting a copied row avoids this.
 
 ## Privacy and governance
 

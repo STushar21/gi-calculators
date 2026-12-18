@@ -8,7 +8,7 @@ The owner is a gastroenterology clinician with no coding experience. Explain in 
 - Never change a threshold, interval or guideline rule unless asked. State the source. Mark unverified values [V] and author additions as such.
 - After any rule change, update `tests/run-tests.js` and run `node tests/run-tests.js`.
 - Never store, send or log patient data. No analytics, no outside scripts or fonts.
-- To add a calculator: new tab link and `<main>` in `index.html`, new logic and page files, the name in `PAGES` in `js/app.js`, and the files in `FILES` in `sw.js`.
+- To add a calculator: new tab link and `<main>` in `index.html`, new logic and page files, the name in `PAGES` in `js/app.js`, an entry in `TOOLS` in `js/report-page.js`, and the files in `FILES` in `sw.js`.
 - Reports: wording in `js/report-logic.js`, one shared template in `js/report-page.js`. Patient reports must never mention frailty, life expectancy or cancer, and stay locked until a clinician has reviewed them.
 - Check phone width (390 px) and dark mode after layout changes.
 - Wording: British English, sentence case, short.

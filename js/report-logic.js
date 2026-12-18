@@ -194,10 +194,60 @@
     return { title: "Polyp surveillance report", audience: "doctor", dateLabel: "Date of colonoscopy", blocks: b };
   }
 
+  /* ============================================================
+     ENDOSCOPY AT 75 AND OVER
+     ============================================================ */
+  const ELDER_OUTCOMES = { go: "Test recommended", discuss: "Options to be discussed", no: "Test not planned", declined: "Patient has declined" };
+  function elderOutcome(r) { return { go: "go", mod: "go", mdt: "discuss", goals: "discuss", ind: "discuss", life: "discuss", no: "no", comfort: "no", stop: "declined" }[r.key]; }
+  function elderChecks(i, o) {
+    const c = [];
+    if (o.outcome === "no") c.push("I have discussed with the patient why the test is not planned");
+    if (i.wishes === "lacks") c.push("I have decided who should receive this report under the best-interests process");
+    return { blocked: "", confirm: c.join(", and "), genetics: false, omitted: ["Frailty score and class", "Comorbidity scores", "The tool's recommendation, if you have changed it"] };
+  }
+  function elderPatient(i, r, o) {
+    const E = root.ElderLogic || require("./elder-logic.js"), p = E.PROCEDURES[i.procedure], name = (p && p.patient) || "a camera test (endoscopy)", k = o.outcome, b = [];
+    b.push({ type: "headline", text: { go: "We recommend a camera test", discuss: "We would like to talk about your options", no: "We are not planning a camera test at the moment", declined: "You have decided not to have a camera test" }[k] });
+    b.push({ type: "text", title: "What this means", text: {
+      go: ["We think " + name + " would help you. We expect the benefits to outweigh the risks.", "We will plan it around you, including your medicines and how to keep you comfortable and safe."],
+      discuss: ["We are considering " + name + ". It has possible benefits and risks, and there may be other ways to help.", "Other options can include a scan, treating your symptoms without a test, or waiting to see how things go. We want to understand what matters most to you before we decide together."],
+      no: ["We have thought carefully about " + name + ". At the moment, the risks for you are likely to be greater than the benefits.", "This does not mean your care is stopping. We will still treat your symptoms, and we can look at this again if things change."],
+      declined: ["We respect your decision about " + name + ".", "This does not mean your care is stopping. We will still help with your symptoms, and you can change your mind at any time."]
+    }[k] });
+    b.push({ type: "next", title: "What happens next", text: o.next });
+    if (k === "go" && i.overlays.anticoag) b.push({ type: "text", title: "Your blood-thinning medicine", text: ["Keep taking your blood-thinning medicine as normal until we tell you what to do. Don't stop it yourself."] });
+    if (k === "go" || k === "discuss") b.push({ type: "list", title: "Questions you may want to ask", items: ["What could this test find, and would it change my treatment?", "What are the risks for me?", "What are the other options, including not having the test?", "Can someone come with me?"] });
+    b.push({ type: "list", title: "When to get help sooner", items: ["See your GP soon if your symptoms get worse, or you have trouble swallowing, bleeding from your bottom, or weight loss you can't explain.", "Call 999 or go to A&E if you vomit blood, have black, sticky poo, heavy bleeding, or sudden, severe tummy pain."] });
+    b.push({ type: "text", title: "", text: ["You can ask for a second opinion, and you can share this with family or carers if you wish."] });
+    return { title: "Your camera test", audience: "patient", dateLabel: "Date of decision", blocks: b };
+  }
+  function elderDoctor(i, r, o) {
+    const E = root.ElderLogic || require("./elder-logic.js"), b = [], p = E.PROCEDURES[i.procedure];
+    b.push({ type: "headline", text: r.outcome.label, sub: r.outcome.text });
+    r.notes.forEach((n) => b.push({ type: "alert", title: n.title, text: [n.text] }));
+    const rows = [["Wishes", E.WISHES[i.wishes]]];
+    if (i.tier) rows.push(["Indication", "Tier " + i.tier + ": " + E.TIERS[i.tier].label.slice(3) + "."]);
+    if (p) rows.push(["Procedure", p.label + (r.polypectomy ? ", polypectomy" : "")]);
+    if (i.age !== null) rows.push(["Age", i.age + " (not used in the result)"]);
+    if (i.cfs) rows.push(["Frailty", "Clinical Frailty Scale " + i.cfs + ", " + E.CFS[i.cfs - 1].toLowerCase()]);
+    rows.push(["Comorbidity flags", r.flagList.length ? r.flagList.length + ": " + r.flagList.map((f) => f.label).join("; ") : "None recorded"], ["Charlson", r.charlson + ", comorbidity only"]);
+    b.push({ type: "facts", title: "Assessment", rows: rows });
+    if (r.complete && !r.stop) b.push({ type: "table", title: "How the result was reached", head: ["Step", "Finding", "Class"], rows: [
+      ["Frailty", "Clinical Frailty Scale " + i.cfs, E.CLASS[r.base]],
+      ["Comorbidity", r.comorbidShift ? r.comorbidWhy + ": one worse" + (r.base === 4 ? " (already E)" : "") : "No change", E.CLASS[r.afterComorbid]],
+      ["Complexity", E.BANDS[r.band] + ": " + r.bandWhy + (r.bandShift ? ". " + (r.bandShift === 2 ? "Two" : "One") + " worse, maximum E" : ". No change"), E.CLASS[r.final]],
+      ["Matrix", "Final class " + E.CLASS[r.final] + ", tier " + i.tier, r.outcome.label]] });
+    if (r.prompts.length) b.push({ type: "list", title: "Prompts", items: r.prompts });
+    if (o.next) b.push({ type: "next", title: "Clinician's decision and plan", text: o.next });
+    b.push({ type: "small", text: "Proposed local framework, not a validated score. Supports shared decision-making and does not replace it. Age alone is not an exclusion." });
+    return { title: "Endoscopy decision report", audience: "doctor", dateLabel: "Date of decision", blocks: b };
+  }
+
   /* Ready-made sentences for "What happens next" */
   const PHRASES = {
     sibo: ["We will arrange a clinic appointment to talk about this result.", "Your doctor will talk to you about treatment options.", "We will contact you to arrange another breath test.", "Please see your GP if your symptoms carry on."],
-    polyp: ["We will write to you when your next examination is due.", "We will contact you to arrange the next examination.", "We will arrange a clinic appointment to talk about this.", "You do not need to do anything now."]
+    polyp: ["We will write to you when your next examination is due.", "We will contact you to arrange the next examination.", "We will arrange a clinic appointment to talk about this.", "You do not need to do anything now."],
+    elder: ["We will contact you with a date and instructions.", "We will arrange an appointment to talk this through with you, and your family or carer if you wish.", "We will talk to the wider team and contact you with a plan.", "We will write to your GP with a plan for your symptoms."]
   };
 
   function toText(rep, o) {
@@ -220,6 +270,6 @@
     return L.join("\n");
   }
 
-  const api = { OUTCOMES, PHRASES, due, siboLead, siboOutcome, siboPatient, siboDoctor, polypChecks, polypPatient, polypDoctor, toText };
+  const api = { OUTCOMES, PHRASES, due, siboLead, siboOutcome, siboPatient, siboDoctor, polypChecks, polypPatient, polypDoctor, ELDER_OUTCOMES, elderOutcome, elderChecks, elderPatient, elderDoctor, toText };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ReportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

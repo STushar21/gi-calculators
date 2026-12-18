@@ -97,4 +97,28 @@ is("patient: stopping needs a discussion", !!R.polypChecks(frail.i, frail.r).con
 is("patient: no frailty or life expectancy wording", /frail|life expectancy|charlson/i.test(ft), false);
 const gen = pi({ aSmall: 1 }, { lifetime: 12 });
 is("patient: genetics hidden until discussed", /genetic/i.test(R.toText(ph(gen), {})), false); is("patient: genetics shown once discussed", /genetics team/.test(R.toText(ph(gen, { genetics: true }), {})), true);
+
+/* ---- Endoscopy at 75 and over ---- */
+const E = require("../js/elder-logic.js");
+const el = (o) => { const i = Object.assign({ tier: 2, wishes: "wants", cfs: 4, age: 82, flags: {}, charlson: {}, procedure: "colon", polypectomy: false, smsa: {}, ercp: null, overlays: {} }, o); return { i, r: E.evaluate(i) }; };
+const ek = (o) => el(o).r.key, lesion = (size, morph, site, access) => ({ polypectomy: true, smsa: { size, morph, site, access } });
+/* The worked examples in the document */
+is("75+: 82F IDA, CFS 4, CKD 4", ek({ flags: { ckd: true } }), "go");
+is("75+: 88M bleeding, CFS 6, 2 flags", ek({ cfs: 6, flags: { hf: true, admissions: true } }), "mdt");
+is("75+: 92F melaena, CFS 7", ek({ tier: 1, cfs: 7, procedure: "ogdTx" }), "goals");
+is("75+: 78M surveillance, CFS 3", ek({ tier: 4, cfs: 3 }), "life");
+const big = el(Object.assign({ cfs: 5 }, lesion("s30", "flat", "right", "diff"))); is("75+: 35 mm flat lesion score", big.r.smsa.score + "/" + big.r.smsa.level, "15/4"); is("75+: 35 mm flat lesion outcome", big.r.key, "mdt");
+const small = el(Object.assign({ cfs: 3 }, lesion("s10", "ses", "left", "easy"))); is("75+: 12 mm sessile", small.r.smsa.score + small.r.key, "7go");
+/* Table 13: SMSA level by class, tier 2 */
+const LV = [lesion("lt10", "ses", "left", "easy"), lesion("s10", "ses", "left", "easy"), lesion("s20", "flat", "right", "easy"), lesion("s40", "flat", "right", "easy")];
+is("75+: Table 13", [4, 5, 6, 7, 8].map((c) => LV.map((l) => ek(Object.assign({ cfs: c }, l))).join(" ")).join(" | "), "go go go mod | go go mod mdt | mod mod mdt no | mdt mdt no no | no no no no");
+is("75+: flags and Charlson shift once", el({ flags: { hf: true, ckd: true }, charlson: { mets: true } }).r.final, 1);
+is("75+: Charlson 2 no shift, 3 shifts", el({ charlson: { ckd: true } }).r.final + "," + el({ charlson: { ckd: true, mi: true } }).r.final, "0,1");
+is("75+: declining always stops", ek({ wishes: "declines" }) + ek({ wishes: "declines", cfs: null, procedure: "" }), "stopstop");
+is("75+: half-filled SMSA is held back", el({ polypectomy: true, smsa: { size: "s40" } }).r.ready, false);
+is("75+: age never matters", [76, 99].map((a) => ek({ age: a, cfs: 6, tier: 3 })).join(), "mdt,mdt");
+is("75+: ERCP grade 4", el({ procedure: "ercp", ercp: 4, tier: 1 }).r.final, 2);
+is("75+: audit row has 15 columns", E.auditRow(big.i, big.r, "18-Dec-2026").split("\t").length, 15);
+["go", "discuss", "no", "declined"].forEach((k) => { const x = el({ cfs: 8, flags: { hf: true, dementia: true } }), t = R.toText(R.elderPatient(x.i, x.r, { next: "x", outcome: k }), {}); is("75+: patient report wording, " + k, /frail|dementia|charlson|life expectancy|cancer|class|MDT/i.test(t), false); });
+is("75+: not planned needs a discussion", !!R.elderChecks(big.i, { outcome: "no" }).confirm, true);
 console.log(pass + " checks passed, " + fail + " failed."); process.exit(fail ? 1 : 0);

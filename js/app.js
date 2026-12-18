@@ -2,18 +2,19 @@
 window.App = (function () {
   "use strict";
   const peekBtn = document.getElementById("peek"), toastEl = document.getElementById("toast");
-  const PAGES = { polyp: "Polyp surveillance", sibo: "SIBO breath test" };
+  const PAGES = { polyp: "Polyp surveillance", sibo: "SIBO breath test", elder: "Endoscopy at 75 and over" };
   const peeks = {};
   let current = null, timer;
 
   function toast(text) { const d = document.querySelector("dialog[open]"); (d || document.body).appendChild(toastEl); toastEl.textContent = text; toastEl.classList.add("on"); clearTimeout(timer); timer = setTimeout(() => toastEl.classList.remove("on"), 2200); }
 
-  async function copy(text, host) {
-    try { await navigator.clipboard.writeText(text); toast("Summary copied"); return; } catch (e) { /* try the older way */ }
+  async function copy(text, host, done) {
+    done = done || "Summary copied";
+    try { await navigator.clipboard.writeText(text); toast(done); return; } catch (e) { /* try the older way */ }
     const t = document.createElement("textarea"); t.value = text; (host || document.body).appendChild(t); t.select();
     let ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* show it below */ }
     t.remove();
-    if (ok) return toast("Summary copied");
+    if (ok) return toast(done);
     const box = document.createElement("section"); box.className = "box";
     box.innerHTML = "<h3>Copy this text</h3><textarea class='manual' readonly></textarea>"; box.querySelector("textarea").value = text;
     (host ? host.querySelector(".r-view") : document.querySelector("#page-" + current + " .results")).prepend(box);
@@ -45,4 +46,4 @@ window.App = (function () {
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("sw.js");
   return { toast, copy, peek, go };
 })();
-PolypPage.render(); SiboPage.render(); App.go();
+PolypPage.render(); SiboPage.render(); ElderPage.render(); App.go();
