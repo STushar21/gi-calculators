@@ -1,0 +1,105 @@
+# GI Calculators: setup guide
+
+Two calculators on one website: polyp surveillance and SIBO breath test.
+No coding knowledge needed. Do the steps in order.
+
+## 1. Open it on your Mac
+
+1. Double-click the downloaded zip. You get a folder called `gi-calculators`. Move it to Documents.
+2. Open the folder and double-click `index.html`. The site opens in your browser. Nothing is online yet.
+
+## 2. Open it in Visual Studio Code
+
+1. Install VS Code from https://code.visualstudio.com and open it.
+2. Choose **File > Open Folder** and pick `gi-calculators`.
+3. If it asks whether you trust the authors, choose **Yes**.
+
+The list of files is on the left. Click one to see its code. Save with **Cmd + S**, then refresh the browser to see a change.
+
+## 3. Put the code on GitHub
+
+1. Create a free account at https://github.com.
+2. In VS Code, choose **Terminal > New Terminal**. Type `git --version` and press Return. If the Mac offers to install developer tools, accept and wait for it to finish.
+3. In the same terminal, run these two lines one at a time, with your own name and GitHub email:
+
+       git config --global user.name "Your Name"
+       git config --global user.email "you@example.com"
+
+   The name and email are attached to the code, which will be public. GitHub can give you a private address to use instead, under **Settings > Emails**.
+4. Click the **Source Control** icon on the left (a branching line).
+5. Click **Publish to GitHub**. Sign in through the browser when asked. (If you only see **Initialize Repository**, click that, type `First version` in the message box, click **Commit**, then **Publish Branch**.)
+6. Name it `gi-calculators` and choose **public repository**. GitHub's free plan needs a public repository to host a website.
+
+## 4. Switch the website on
+
+1. Go to your `gi-calculators` repository on github.com.
+2. Choose **Settings > Pages**.
+3. Under **Build and deployment**, set Source to **Deploy from a branch**, Branch to **main**, folder to **/ (root)**. Click **Save**.
+4. Wait a few minutes and refresh. Your address appears at the top:
+   `https://YOUR-USERNAME.github.io/gi-calculators/`
+
+That address works on any device.
+
+## 5. Add it to your iPhone and Mac
+
+- **iPhone:** open the address in Safari, tap **Share**, then **Add to Home Screen**.
+- **MacBook:** open it in Safari, then **File > Add to Dock**.
+
+After one visit it also opens without a connection.
+
+## 6. Make changes later
+
+1. Ask Claude for the change. Say which calculator, what you entered, what it showed and what it should show.
+2. Replace the file Claude gives you: click it in VS Code, **Cmd + A**, paste, **Cmd + S**.
+3. Open `index.html` in the browser and check it.
+4. In **Source Control**, type a short message, click **Commit**, then **Sync Changes**. If it asks to stage all changes, choose **Yes**.
+5. The live site updates in a few minutes.
+
+**Connecting Claude to VS Code:** open **Extensions** on the left, search for **Claude Code** (publisher: Anthropic), install it and sign in. It can then edit these files directly, and you approve the changes. `CLAUDE.md` tells it the rules of this project. Check that your Claude plan includes it: https://docs.claude.com/en/docs/claude-code/overview
+
+## What each file does
+
+| File | Purpose |
+|---|---|
+| `index.html` | The page frame and the tabs |
+| `css/styles.css` | Colours and layout |
+| `js/polyp-logic.js` | Polyp guideline rules |
+| `js/polyp-page.js` | Polyp form and results |
+| `js/sibo-logic.js` | Breath test rules and default thresholds |
+| `js/sibo-page.js` | Breath test form, chart and results |
+| `js/sibo-reference.js` | Reference tables from the workbook |
+| `js/app.js` | Tabs and the copy button |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Home screen icon and offline use |
+| `tests/run-tests.js` | Checks of the rules (optional) |
+
+## Clinical points to review
+
+**Polyp: judgement calls in the rules**
+
+- Charlson 3 is borderline: it warns but does not change the interval. A fit person of 70 to 79 scores 3 on age alone. Charlson 4 or more counts as limited.
+- Clinical Frailty Scale 7 to 9 counts as limited life expectancy.
+- A non-pedunculated polyp of 20 mm or more gets 3-year BSG surveillance even when it is the only polyp.
+- 10 or more lifetime adenomas always raises the genetics flag. The UK testing threshold from age 60 is 20, or 10 with a family history, and the flag says which applies.
+- En bloc removal of 20 mm or more without confirmed R0 is managed as piecemeal. For ESGE and USMSTF this is a cautious reading, not guideline text.
+
+**Polyp: check against the primary source**
+
+- USMSTF second surveillance after a high-risk baseline (5 years if clear). The table could not be opened.
+- USMSTF 2016 intervals after cancer resection.
+- ESGE stopping age of 80 and its genetics advice from 10 adenomas. The ESGE 2020 full text could not be opened; only the abstract was read.
+- USMSTF age bands 76 to 85 and over 85, taken from your description.
+- Charlson weights and age points (original 1987 and 1994 papers).
+- WHO 2019 serrated polyposis criteria.
+
+**SIBO: four deliberate differences from the workbook**
+
+1. Methane-capable analyser but no methane entered: shows "not measured". The workbook says negative.
+2. No baseline symptom score: shows "not recorded". The workbook treats it as zero.
+3. A glucose test positive only on the BSG/AGIP alternative criterion: shows "equivocal". The workbook says negative by all criteria.
+4. The "late-only rise, likely colonic" flag is off for lactose and fructose, where a late rise is expected.
+
+## Privacy and governance
+
+- Nothing typed about a patient is saved or sent. Only edited SIBO thresholds are remembered, on that device.
+- Do not add names or NHS numbers, and do not add patient storage without your Trust's information governance team.
+- Software that gives patient-specific recommendations can count as a medical device in the UK, whatever its disclaimer says. Ask your Trust's digital or clinical safety team before colleagues use it for patient care.
