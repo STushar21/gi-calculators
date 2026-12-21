@@ -96,5 +96,43 @@ is("75+: audit row has 15 columns", E.auditRow(big.i, big.r, "18-Dec-2026").spli
 ["go", "discuss", "no", "declined"].forEach((k) => { const x = el({ cfs: 8, flags: { hf: true, dementia: true } }), t = R.toText(R.elderPatient(x.i, x.r, { next: "x", outcome: k }), {}); is("75+: patient report wording, " + k, /frail|dementia|charlson|life expectancy|cancer|class|MDT/i.test(t), false); });
 is("75+: not planned needs a discussion", !!R.elderChecks(big.i, { outcome: "no" }).confirm, true);
 
+/* ---- IBD (checked against the recalculated workbook: 80 random cases, every output) ---- */
+const I = require("../js/ibd-logic.js");
+const dec = (o) => I.decision(Object.assign({ disease: "Ulcerative Colitis", phenotype: "Luminal", drug: "Infliximab", level: "Therapeutic", abs: "Negative", fc: "<100", crp: "Normal", endo: "Healed" }, o)).text;
+is("IBD: controlled", dec({}), "Continue therapy");
+is("IBD: therapeutic + active", dec({ fc: ">250", endo: "Active" }), "Switch to IL-23");
+is("IBD: risankizumab failure", dec({ drug: "Risankizumab", fc: ">250" }), "Switch to JAK inhibitor");
+is("IBD: JAK rationale fixed", I.decision({ disease: "Crohn's Disease", phenotype: "Luminal", drug: "Risankizumab", level: "Therapeutic", abs: "Negative", fc: ">250", crp: "Normal", endo: "Active" }).rationale.indexOf("Therapeutic drug level"), 0);
+is("IBD: low + antibodies", dec({ level: "Low", abs: "Positive", fc: ">250" }), "Switch within class");
+is("IBD: low, no antibodies", dec({ level: "Low", fc: ">250" }), "Intensify dose / Shorten interval");
+is("IBD: untested + active", dec({ level: "Not yet tested", crp: "Elevated" }), "Perform TDM");
+is("IBD: stricturing surgical", dec({ phenotype: "Stricturing", fc: ">250", endo: "Active", level: "Low" }), "Surgical review");
+is("IBD: borderline FC", dec({ fc: "100-250" }), "Repeat monitoring");
+is("IBD: T2T red", I.rag(260, 3, "").tone + I.rag(50, 11, "").tone + I.rag(50, 3, "Active").tone, "redredred");
+is("IBD: T2T amber, green, waiting", I.rag(100, null, "").tone + "/" + I.rag(99, 5, "").tone + "/" + I.rag(99, null, "").text, "amber/green/Awaiting data");
+const crc = (o) => I.crc(Object.assign({ psc: "No", extent: "E3 Extensive/Pancolitis", years: 10, inflam: "None (quiescent)", pip: "No", stricture: "No", dysplasia: "No", famhx: "None" }, o)).interval;
+is("IBD: CRC low", crc({}), "5 yearly"); is("IBD: CRC mild", crc({ inflam: "Mild" }), "3 yearly"); is("IBD: CRC PSC proctitis", crc({ psc: "Yes", extent: "E1 Proctitis", years: 2 }), "1 yearly (annual)");
+is("IBD: CRC too early", crc({ years: 6 }), "Not yet due — start surveillance at 8 years from symptom onset");
+const cv = (o) => I.conventional(Object.assign({ dx: "Ulcerative Colitis", pheno: "None", asa: "Optimised dose — adequate response", steroid: "Steroid-naive", courses: 0, imm: "Not tried" }, o)).trigger;
+is("IBD: two steroid courses", cv({ courses: 2 }), "Steroid-dependent / ≥2 courses in 12 months"); is("IBD: perianal bypass", cv({ pheno: "Perianal fistulising", steroid: "Steroid-refractory" }), "Bypass/top-down criterion"); is("IBD: 5-ASA inadequate", cv({ asa: "Optimised dose — inadequate response" }), "5-ASA inadequate — steroid induction indicated first");
+const nr = (a, w, s) => I.timing({ agent: a, weeks: w, status: s }).text.split(" - ")[0];
+is("IBD: ustekinumab wk 6", nr("Ustekinumab", 6, "No response"), "Too early"); is("IBD: vedolizumab wk 12 partial", nr("Vedolizumab", 12, "Partial response"), "Partial response"); is("IBD: infliximab wk 14", nr("Infliximab", 14, "No response"), "Primary non-response");
+
+/* ---- Dysphagia (same check, tabs T1 to T9) ---- */
+const D = require("../js/dysphagia-logic.js");
+is("Dys: emergency", D.triage({ safety: "Yes" }).headline, "Emergency pathway");
+is("Dys: alarm expedites", D.triage({ safety: "No", oro: "No", age: 60, alarms: { ida: "Yes" } }).headline, "Expedite OGD");
+is("Dys: Eckardt 5", D.eckardt({ dysphagia: 2, regurgitation: 1, pain: 1, weight: 1 }).stage, "Stage II"); is("Dys: Eckardt 3 success", D.eckardt({ dysphagia: 1, regurgitation: 1, pain: 1, weight: 0 }).tone, "green");
+is("Dys: EAT-10 3", D.eat10(3).tone, "amber"); is("Dys: MUST 2", D.must({ bmi: 0, loss: 2, acute: 0 }).text.split(" — ")[0], "High risk");
+is("Dys: achalasia II", D.hrm({ irp: "Yes", failed: "No", pressurised: "Yes" }).key, "Type II"); is("Dys: EGJOO", D.hrm({ irp: "Yes", failed: "No", pressurised: "No", premature: "No" }).key, "EGJOO");
+is("Dys: type III treatment from classification", D.hrm({ irp: "Yes", failed: "No", pressurised: "No", premature: "Yes", fit: "Yes" }).treat, "POEM (tailored extended myotomy) preferred for Type III.");
+is("Dys: normal IRP, no pattern", D.hrm({ irp: "No" }).ready, false);
+is("Dys: EoE 15", D.eoe({ eos: 15, protocol: "Yes", excluded: "Yes" }).confirmed, true); is("Dys: EoE 14", D.eoe({ eos: 14, protocol: "Yes", excluded: "Yes" }).confirmed, false);
+const at = (p, a, h) => D.antithrombotic({ procedure: D.PROCS[p], agent: D.AGENTS[a], highRisk: h });
+is("Dys: foreign body is low risk", /^Low-risk/.test(at(5, 3).text), true); is("Dys: DOAC low risk omits morning dose", /omit the DOAC on the morning/.test(at(0, 4).text), true);
+is("Dys: warfarin high risk bridges", /bridge with therapeutic LMWH/.test(at(1, 3, "Yes").text), true); is("Dys: P2Y12 flags 7 days", at(3, 2).checks.length, 1);
+is("Dys: gastrostomy", D.oropharyngeal({ failed: "Yes", unsafe: "Yes", duration: D.DURATION[1] }).headline, "Gastrostomy after MDT");
+const td = R.toolDoctor({ title: "X report", date: "Date", inputs: [["A", "B"]], r: { headline: "H", rows: [["MDT", "Yes"]] }, footnote: "F" }, { next: "" });
+is("tool report: doctor only", td.audience, "doctor"); is("tool report: text", /MDT: Yes/.test(R.toText(td, {})), true);
 
 console.log(pass + " checks passed, " + fail + " failed."); process.exit(fail ? 1 : 0);

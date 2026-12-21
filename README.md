@@ -1,6 +1,6 @@
 # GI Calculators: setup guide
 
-Two calculators on one website: polyp surveillance, and endoscopy at 75 and over. The SIBO breath test calculator is now its own site, GI Breath Test.
+Four tabs on one website: polyp surveillance, endoscopy at 75 and over, IBD decision tools, and dysphagia decision tools. The SIBO breath test calculator is now its own site, GI Breath Test.
 No coding knowledge needed. Do the steps in order.
 
 ## 1. Open it on your Mac
@@ -69,6 +69,10 @@ After one visit it also opens without a connection.
 | `js/polyp-page.js` | Polyp form and results |
 | `js/elder-logic.js` | Endoscopy 75+ rules, matrix and scoring |
 | `js/elder-page.js` | Endoscopy 75+ form and results |
+| `js/ibd-logic.js` | IBD rules: escalation, treat to target, non-response timing, starting a biologic, CRC surveillance, and the reference tables |
+| `js/dysphagia-logic.js` | Dysphagia rules: the nine workbook tabs T1 to T9 |
+| `js/tools-page.js` | Shared page builder for the IBD and Dysphagia tabs, which are made of several small tools |
+| `js/ibd-page.js`, `js/dysphagia-page.js` | The questions and results for each small tool |
 | `js/report-logic.js` | Report wording, and the rules for what patients are told |
 | `js/report-page.js` | Report window and template |
 | `js/app.js` | Tabs and the copy button |
@@ -77,7 +81,7 @@ After one visit it also opens without a connection.
 
 ## Reports
 
-**Create report** makes a doctor or patient report, for either calculator. They all use one template: `sheet()` in `js/report-page.js`, styled under "THE REPORT TEMPLATE" in `css/styles.css`. The wording is in `js/report-logic.js`.
+**Create report** makes a doctor or patient report for polyps and 75+. The IBD and Dysphagia tools make a doctor report only, because they are for MDT and clinician use. They all use one template: `sheet()` in `js/report-page.js`, styled under "THE REPORT TEMPLATE" in `css/styles.css`. The wording is in `js/report-logic.js`.
 
 - BSG decides the polyp plan. The doctor report still shows every guideline.
 - A patient report can't be printed until a clinician adds what happens next and ticks the review box. Any change after that clears the tick.
@@ -119,6 +123,30 @@ After one visit it also opens without a connection.
 
 - ERCP always counts as high complexity. A patient with cholangitis and CFS 7 therefore moves from class D to E, and the result becomes "only if it changes comfort-focused care".
 - The workbook's Audit Log has no column for ERCP grade, so typing a grade 4 case in by hand gives a class one better than the Decision Tool. Pasting a copied row avoids this.
+
+**IBD: from NHS_IBD_Decision_Tool.xlsx v1.3**
+
+All five decision tools match the recalculated workbook on 80 random cases, every output. The logic is the workbook's, which it says was not updated for NICE and BSG 2025:
+- No NICE restriction of infliximab in acute severe UC. The matching NICE and BSG rows are shown beside each result as reference only.
+- CRC surveillance uses the older 1, 3 and 5-yearly tiers (NICE CG118), with a note pointing to BSG 2025.
+- Low trough with antibodies gives "switch within class", which the workbook's own TDM and sequencing tabs qualify. A note says so.
+- One difference: for "Switch to JAK inhibitor" the workbook shows the JAK-failure explanation, because of a text search. The site shows the mechanistic-failure explanation.
+- Not included yet: the 5-ASA and steroids, immunomodulators, comparative efficacy charts and trial library tabs.
+
+**Dysphagia: from Dysphagia_Decision_Tool.xlsx**
+
+Matches the recalculated workbook on 80 random cases, every tab, except these deliberate differences:
+1. Foreign body retrieval is low risk, so it gets low-risk antithrombotic advice. The workbook gave the high-risk wording.
+2. Low-risk procedure on a DOAC: omit the morning dose, as the handbook and BSG/ESGE 2021 say. The workbook said no interruption.
+3. Manometry with a normal IRP and no pattern chosen asks for the pattern. The workbook showed a blank.
+4. Achalasia treatment uses the type from the manometry result unless you choose one.
+5. Some workbook dropdowns split options at commas (T1, T4, T5, T9). The site uses the full options the formulas expect.
+
+To review:
+- The P2Y12 advice says stop 5 to 7 days. BSG/ESGE 2021 says 7 days. A note flags it; the wording is unchanged.
+- Triage step 3: any age qualifies, so age and weight loss never change the result.
+- The README of the workbook lists GUSS, but there is no GUSS calculator.
+- EoE thresholds, achalasia criteria and dupilumab's NICE status need local checking.
 
 ## Privacy and governance
 

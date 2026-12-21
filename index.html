@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>GI Calculators</title>
-  <meta name="description" content="Polyp surveillance and endoscopy at 75+ decision support for clinicians.">
+  <meta name="description" content="Polyp surveillance, endoscopy at 75+, IBD and dysphagia decision support for clinicians.">
   <meta name="robots" content="noindex">
   <!-- These lines make it behave like an app on the iPhone home screen -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,12 +24,16 @@
       <nav class="tabs" aria-label="Calculators">
         <a href="#polyp" data-page="polyp" aria-label="Polyp surveillance"><span class="long">Polyp surveillance</span><span class="short">Polyps</span></a>
         <a href="#elder" data-page="elder" aria-label="Endoscopy at 75 and over"><span class="long">Endoscopy 75+</span><span class="short">Scope 75+</span></a>
+        <a href="#ibd" data-page="ibd" aria-label="IBD decision tools"><span class="long">IBD</span><span class="short">IBD</span></a>
+        <a href="#dysphagia" data-page="dysphagia" aria-label="Dysphagia decision tools"><span class="long">Dysphagia</span><span class="short">Dysphagia</span></a>
       </nav>
     </div>
   </header>
 
   <main id="page-polyp" class="page" hidden></main>
   <main id="page-elder" class="page" hidden></main>
+  <main id="page-ibd" class="page" hidden></main>
+  <main id="page-dysphagia" class="page" hidden></main>
 
   <footer class="foot">
     <p>For clinicians. Supports decisions and does not replace clinical judgement, the full guidelines or local policy. Not a registered medical device. Nothing you enter about a patient is saved or sent anywhere, so it clears when you close or refresh the page.</p>
@@ -44,6 +48,11 @@
   <script src="js/report-logic.js"></script>
   <script src="js/polyp-page.js"></script>
   <script src="js/elder-page.js"></script>
+  <script src="js/ibd-logic.js"></script>
+  <script src="js/dysphagia-logic.js"></script>
+  <script src="js/tools-page.js"></script>
+  <script src="js/ibd-page.js"></script>
+  <script src="js/dysphagia-page.js"></script>
   <script src="js/report-page.js"></script>
   <script src="js/app.js"></script>
 </body>

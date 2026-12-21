@@ -142,6 +142,20 @@
     return { title: "Endoscopy decision report", audience: "doctor", dateLabel: "Date of decision", blocks: b };
   }
 
+  /* IBD and Dysphagia tools: one doctor report shape for every small tool. d comes from tools-page.js */
+  function toolDoctor(d, o) {
+    const r = d.r, x = r.report || {}, b = [];
+    b.push({ type: "headline", text: r.headline, sub: r.sub || "" });
+    (r.flags || []).forEach((f) => b.push({ type: "alert", title: f.title, text: [f.text] }));
+    if (d.inputs.length) b.push({ type: "facts", title: "Findings entered", rows: d.inputs });
+    if (x.table) b.push({ type: "table", title: "Each timepoint", head: ["Timepoint", "Target", "Status"], rows: x.table });
+    if (r.rows && r.rows.length) b.push({ type: "facts", title: r.rowsTitle || "Result", rows: r.rows });
+    (r.lists || []).forEach((l) => b.push({ type: "list", title: l.title, items: l.items }));
+    if (o.next) b.push({ type: "next", title: "Clinician's decision and plan", text: o.next });
+    b.push({ type: "small", text: d.footnote });
+    return { title: d.title, audience: "doctor", dateLabel: d.date, blocks: b };
+  }
+
   /* Ready-made sentences for "What happens next" */
   const PHRASES = {
     polyp: ["We will write to you when your next examination is due.", "We will contact you to arrange the next examination.", "We will arrange a clinic appointment to talk about this.", "You do not need to do anything now."],
@@ -163,11 +177,11 @@
       if (b.type === "list") b.items.forEach((t, n) => L.push((b.numbered ? n + 1 + ". " : "- ") + t));
       if (b.type === "alerts") b.items.forEach((a) => L.push("- " + a[0] + ". " + a[1]));
       if (b.type === "facts") b.rows.forEach((a) => L.push(a[0] + ": " + a[1]));
-      if (b.type === "table") b.rows.forEach((a) => L.push("- " + a[0] + ": " + (rep.title === "Breath test report" ? a[2] + " (" + a[1] + ")" + (a[3] ? ". Post-test probability " + a[3] : "") : a[1] + ". " + a[2])));
+      if (b.type === "table") b.rows.forEach((a) => L.push("- " + a[0] + ": " + (rep.title === "Treat-to-target alerts (STRIDE-II) report" ? a[2] : rep.title === "Breath test report" ? a[2] + " (" + a[1] + ")" + (a[3] ? ". Post-test probability " + a[3] : "") : a[1] + ". " + a[2])));
     });
     return L.join("\n");
   }
 
-  const api = { PHRASES, due, polypChecks, polypPatient, polypDoctor, ELDER_OUTCOMES, elderOutcome, elderChecks, elderPatient, elderDoctor, toText };
+  const api = { PHRASES, due, polypChecks, polypPatient, polypDoctor, ELDER_OUTCOMES, elderOutcome, elderChecks, elderPatient, elderDoctor, toolDoctor, toText };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ReportLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

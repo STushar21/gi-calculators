@@ -11,5 +11,7 @@ The owner is a gastroenterology clinician with no coding experience. Explain in 
 - Never store, send or log patient data. No analytics, no outside scripts or fonts.
 - To add a calculator: new tab link and `<main>` in `index.html`, new logic and page files, the name in `PAGES` in `js/app.js`, an entry in `TOOLS` in `js/report-page.js`, and the files in `FILES` in `sw.js`.
 - Reports: wording in `js/report-logic.js`, one shared template in `js/report-page.js`. Patient reports must never mention frailty, life expectancy or cancer, and stay locked until a clinician has reviewed them.
+- IBD and Dysphagia tabs are built by `js/tools-page.js` from tool descriptions in `js/ibd-page.js` and `js/dysphagia-page.js`. To add a small tool, add an object to the `tools` list there; its rules go in the matching logic file. Their reports are doctor-only (`tool` in `TOOLS`).
+- IBD and Dysphagia logic mirror the workbooks. Deliberate differences are listed at the top of each logic file and in the README. Don't apply the NICE/BSG 2025 updates unless asked.
 - Check phone width (390 px) and dark mode after layout changes.
 - Wording: British English, sentence case, short.

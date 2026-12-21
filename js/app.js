@@ -2,7 +2,7 @@
 window.App = (function () {
   "use strict";
   const peekBtn = document.getElementById("peek"), toastEl = document.getElementById("toast");
-  const PAGES = { polyp: "Polyp surveillance", elder: "Endoscopy at 75 and over" };
+  const PAGES = { polyp: "Polyp surveillance", elder: "Endoscopy at 75 and over", ibd: "IBD decision tools", dysphagia: "Dysphagia decision tools" };
   const peeks = {};
   let current = null, timer;
 

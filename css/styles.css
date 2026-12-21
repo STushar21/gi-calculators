@@ -226,7 +226,24 @@ details[open] > summary { margin-bottom: 10px; }
 .t-go { background: var(--teal-pale); } .t-mod { background: var(--well); } .t-mdt { background: var(--amber-pale); } .t-no { background: var(--red-pale); }
 .mx td.hit { outline: 3px solid var(--ink); outline-offset: -1px; font-weight: 700; }
 .plist { margin: 0; padding-left: 20px; font-size: .9375rem; } .plist li + li { margin-top: 6px; }
-@media (max-width: 640px) { .tabs .long { display: none; } .tabs .short { display: inline; } .mx { font-size: .75rem; border-spacing: 2px; } .mx th { font-size: .6875rem; } .mx td { padding: 10px 1px; } .mx thead th:first-child, .mx tbody th { width: 40px; } .mx tbody th small { font-size: .6875rem; } }
+@media (max-width: 640px) { .tabs .long { display: none; } .tabs .short { display: inline; } .tabs a { white-space: nowrap; padding-inline: 2px; font-size: .875rem; } .mx { font-size: .75rem; border-spacing: 2px; } .mx th { font-size: .6875rem; } .mx td { padding: 10px 1px; } .mx thead th:first-child, .mx tbody th { width: 40px; } .mx tbody th small { font-size: .6875rem; } }
+
+/* ============ IBD AND DYSPHAGIA: small tools ============ */
+.verdict[class*=tone-] { border-left: 6px solid var(--teal); }
+.verdict.tone-red { border-left-color: var(--red); } .verdict.tone-amber { border-left-color: var(--amber); } .verdict.tone-green { border-left-color: var(--teal); }
+.lede { color: var(--soft); margin: -10px 0 20px; max-width: 75ch; }
+.fhint { display: block; color: var(--soft); font-size: .8125rem; }
+.field + .fld, .fld + .fld { margin-top: 14px; } .fld .seg { margin-bottom: 0; }
+dl.out { grid-template-columns: minmax(120px, max-content) 1fr; }
+.rag { display: inline-block; border-radius: 4px; padding: 1px 8px; font-size: .875rem; }
+.rag.red { background: var(--red-pale); color: var(--red); } .rag.amber { background: var(--amber-pale); color: var(--amber); } .rag.green { background: var(--teal-pale); color: var(--teal); }
+.t2t { margin: 0; background: transparent; } .t2t table { min-width: 0; font-size: .875rem; } .t2t th, .t2t td { padding: 6px 4px; }
+.t2t tbody th { position: static; min-width: 0; background: transparent; } .t2t tbody th small { display: block; font-weight: 400; color: var(--soft); font-size: .75rem; }
+.t2t input, .t2t select { min-height: 40px; padding: 6px; } .t2t td:nth-child(2), .t2t td:nth-child(3) { width: 72px; }
+.limits { margin-top: 20px; max-width: 760px; }
+.refbody h3 { font-size: 1.0625rem; font-weight: 600; }
+.subtabs::-webkit-scrollbar { display: none; }
+@media (max-width: 640px) { dl.out { grid-template-columns: minmax(0, 1fr); gap: 0 0; } dl.out dd + dt { margin-top: 10px; } .t2t td:nth-child(4) { min-width: 120px; } }
 
 /* ============ REPORT WINDOW ============ */
 .report { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0 20px 40px; border: 0; background: var(--page); color: var(--ink); overflow-y: auto; }

@@ -15,7 +15,9 @@
   const TOOLS = {
     polyp: { file: "polyp surveillance", date: "Date of colonoscopy", checks: () => L.polypChecks(data.i, data.r), doctor: (o) => L.polypDoctor(data.i, data.r, o), patient: (o) => L.polypPatient(data.i, data.r, o) },
     elder: { file: "endoscopy decision", date: "Date of decision", checks: () => L.elderChecks(data.i, st), doctor: (o) => L.elderDoctor(data.i, data.r, o), patient: (o) => L.elderPatient(data.i, data.r, o),
-      suggest: () => L.elderOutcome(data.r), outcomes: () => Object.keys(L.ELDER_OUTCOMES).map((k) => [k, L.ELDER_OUTCOMES[k]]) }
+      suggest: () => L.elderOutcome(data.r), outcomes: () => Object.keys(L.ELDER_OUTCOMES).map((k) => [k, L.ELDER_OUTCOMES[k]]) },
+    /* The IBD and Dysphagia tools: doctor report only, they are not for patients */
+    tool: { doctorOnly: true, get file() { return data.file; }, get date() { return data.date; }, checks: () => ({ omitted: [] }), doctor: (o) => L.toolDoctor(data, o) }
   };
 
   /* ============================================================
@@ -67,7 +69,7 @@
     const alt = false, tick = (n, t, on) => `<label class="tick"><input type="checkbox" name="${n}"${on ? " checked" : ""}><span>${t}</span></label>`;
     box.innerHTML = `<div class="r-bar"><h2>Create report</h2><button type="button" class="btn" data-act="close">Close</button></div>
       <div class="r-cols"><form class="form" onsubmit="return false" autocomplete="off">
-        <section class="sec"><div class="seg" style="margin:0"><label><input type="radio" name="who" value="doctor"${pt ? "" : " checked"}><span>Doctor</span></label><label><input type="radio" name="who" value="patient"${pt ? " checked" : ""}><span>Patient</span></label></div></section>
+        ${T.doctorOnly ? '<section class="sec"><p class="hint" style="margin:0">Doctor report only. This tool is not for patients.</p></section>' : `<section class="sec"><div class="seg" style="margin:0"><label><input type="radio" name="who" value="doctor"${pt ? "" : " checked"}><span>Doctor</span></label><label><input type="radio" name="who" value="patient"${pt ? " checked" : ""}><span>Patient</span></label></div></section>`}
         ${pt && checks.blocked ? `<section class="sec"><p>${checks.blocked}</p></section>` : `
         ${pt && T.suggest ? `<section class="sec"><h3>Result for the patient</h3><label class="field"><span>Suggested: ${T.outcomes().find((x) => x[0] === suggested)[1].toLowerCase()}. Change it if your judgement differs.</span><select name="outcome">${T.outcomes().map(([k, t]) => `<option value="${k}"${k === st.outcome ? " selected" : ""}>${t}</option>`).join("")}</select></label></section>` : ""}
         ${alt ? `<section class="sec"><h3>Local policy</h3>${tick("acceptAlt", `Our centre counts a ${data.S.agipAltRise} ppm rise within ${data.S.agipAltWindow} minutes as positive`, kept.acceptAlt)}<p class="hint" style="margin:0">This test is positive only by that BSG/AGIP alternative.</p></section>` : ""}
