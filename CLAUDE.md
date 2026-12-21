@@ -1,4 +1,4 @@
-# GI Calculators: notes for Claude
+# GI Decision Making Tools: notes for Claude
 
 The owner is a gastroenterology clinician with no coding experience. Explain in plain English and make the edits yourself.
 

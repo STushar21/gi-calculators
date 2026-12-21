@@ -1,4 +1,4 @@
-# GI Calculators: setup guide
+# GI Decision Making Tools: setup guide
 
 Four tabs on one website: polyp surveillance, endoscopy at 75 and over, IBD decision tools, and dysphagia decision tools. The SIBO breath test calculator is now its own site, GI Breath Test.
 No coding knowledge needed. Do the steps in order.

@@ -1,6 +1,6 @@
 {
-  "name": "GI Calculators",
-  "short_name": "GI Calc",
+  "name": "GI Decision Making Tools",
+  "short_name": "GI Decisions",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

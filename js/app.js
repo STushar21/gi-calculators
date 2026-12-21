@@ -53,7 +53,7 @@ window.App = (function () {
     const changed = current !== id; current = id;
     Object.keys(PAGES).forEach((p) => (document.getElementById("page-" + p).hidden = p !== id));
     document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.page === id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
-    document.title = PAGES[id] + " | GI Calculators";
+    document.title = PAGES[id] + " | GI Decision Making Tools";
     if (changed) window.scrollTo(0, 0);
     drawPeek();
   }
