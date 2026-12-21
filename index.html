@@ -17,30 +17,35 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <a class="skip" href="#content">Skip to main content</a>
   <header class="top">
     <div class="top-in">
       <h1>GI Calculators</h1>
       <!-- THE TABS. To add a calculator: copy a link here, and copy a <main> below. -->
       <nav class="tabs" aria-label="Calculators">
-        <a href="#polyp" data-page="polyp" aria-label="Polyp surveillance"><span class="long">Polyp surveillance</span><span class="short">Polyps</span></a>
-        <a href="#elder" data-page="elder" aria-label="Endoscopy at 75 and over"><span class="long">Endoscopy 75+</span><span class="short">Scope 75+</span></a>
-        <a href="#ibd" data-page="ibd" aria-label="IBD decision tools"><span class="long">IBD</span><span class="short">IBD</span></a>
-        <a href="#dysphagia" data-page="dysphagia" aria-label="Dysphagia decision tools"><span class="long">Dysphagia</span><span class="short">Dysphagia</span></a>
+        <a href="#polyp" data-page="polyp"><span class="long">Polyp surveillance</span><span class="short">Polyps</span></a>
+        <a href="#elder" data-page="elder"><span class="long">Endoscopy 75+</span><span class="short">Scope 75+</span></a>
+        <a href="#ibd" data-page="ibd"><span class="long">IBD</span><span class="short">IBD</span></a>
+        <a href="#dysphagia" data-page="dysphagia"><span class="long">Dysphagia</span><span class="short">Dysphagia</span></a>
       </nav>
     </div>
   </header>
 
+  <div id="content" tabindex="-1">
   <main id="page-polyp" class="page" hidden></main>
   <main id="page-elder" class="page" hidden></main>
   <main id="page-ibd" class="page" hidden></main>
   <main id="page-dysphagia" class="page" hidden></main>
+  </div>
 
   <footer class="foot">
     <p>For clinicians. Supports decisions and does not replace clinical judgement, the full guidelines or local policy. Not a registered medical device. Nothing you enter about a patient is saved or sent anywhere, so it clears when you close or refresh the page.</p>
+    <p><a href="accessibility.html">Accessibility statement</a></p>
   </footer>
 
   <button class="peek" id="peek" type="button" hidden></button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="announce" aria-live="polite"></div>
   <noscript>This site needs JavaScript switched on.</noscript>
 
   <script src="js/polyp-logic.js"></script>

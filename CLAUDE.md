@@ -13,5 +13,6 @@ The owner is a gastroenterology clinician with no coding experience. Explain in 
 - Reports: wording in `js/report-logic.js`, one shared template in `js/report-page.js`. Patient reports must never mention frailty, life expectancy or cancer, and stay locked until a clinician has reviewed them.
 - IBD and Dysphagia tabs are built by `js/tools-page.js` from tool descriptions in `js/ibd-page.js` and `js/dysphagia-page.js`. To add a small tool, add an object to the `tools` list there; its rules go in the matching logic file. Their reports are doctor-only (`tool` in `TOOLS`).
 - IBD and Dysphagia logic mirror the workbooks. Deliberate differences are listed at the top of each logic file and in the README. Don't apply the NICE/BSG 2025 updates unless asked.
+- Keep WCAG 2.2 AA: label every input, keep input edges on `--field`, 44 px targets, no colour-only meaning. Update the accessibility statement date when you retest.
 - Check phone width (390 px) and dark mode after layout changes.
 - Wording: British English, sentence case, short.
