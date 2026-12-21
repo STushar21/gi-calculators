@@ -2,7 +2,7 @@
 window.App = (function () {
   "use strict";
   const peekBtn = document.getElementById("peek"), toastEl = document.getElementById("toast");
-  const PAGES = { polyp: "Polyp surveillance", sibo: "SIBO breath test", elder: "Endoscopy at 75 and over" };
+  const PAGES = { polyp: "Polyp surveillance", elder: "Endoscopy at 75 and over" };
   const peeks = {};
   let current = null, timer;
 
@@ -46,4 +46,4 @@ window.App = (function () {
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("sw.js");
   return { toast, copy, peek, go };
 })();
-PolypPage.render(); SiboPage.render(); ElderPage.render(); App.go();
+PolypPage.render(); ElderPage.render(); App.go();

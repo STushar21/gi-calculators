@@ -2,6 +2,7 @@
 
 The owner is a gastroenterology clinician with no coding experience. Explain in plain English and make the edits yourself.
 
+- The SIBO breath test calculator moved to its own site and repository, gi-breath-test. Don't add it back here.
 - Plain HTML, CSS and JavaScript. No build step, no frameworks, no packages. `index.html` must open by double-click.
 - Hosted on GitHub Pages from the main branch. Keep all paths relative.
 - Medical rules live only in `js/*-logic.js`, which must not touch the page. Page code lives in `js/*-page.js`.

@@ -167,6 +167,7 @@ details[open] > summary { margin-bottom: 10px; }
 .crit small { display: block; color: var(--soft); font-size: .8125rem; }
 .res { display: inline-block; border-radius: 4px; padding: 1px 8px; }
 .res.pos { background: var(--teal); color: var(--on-teal); } .res.bord { background: var(--amber-pale); color: var(--amber); } .res.neg { color: var(--soft); font-weight: 500; }
+.crit .pp { font-size: 1.25rem; font-weight: 600; }
 .oks { font-size: .875rem; color: var(--soft); margin-top: 10px; }
 .wide { overflow-x: auto; background: var(--sheet); border-radius: 10px; margin: 10px 0 28px; -webkit-overflow-scrolling: touch; }
 .wide table { border-collapse: collapse; font-size: .875rem; min-width: 980px; width: 100%; }
@@ -285,5 +286,6 @@ body.reporting { overflow: hidden; }
   .sheet .r-chart .chart svg { max-height: 118px; }
   .sheet.doctor section { margin-top: 9px; } .sheet.doctor .lines { margin: 10px 0 12px; } .sheet.doctor th, .sheet.doctor td { padding-block: 2.5px; }
   .sheet dl.pairs { grid-template-columns: max-content 1fr max-content 1.2fr; } .sheet dl.pairs dt:last-of-type { grid-column: 1; } .sheet dl.pairs dd:last-child { grid-column: 2 / -1; }
+  .sheet.doctor td:nth-child(4) { white-space: nowrap; }
   .sheet.doctor { font-size: 9.5pt; line-height: 1.3; } .sheet.doctor footer { margin-top: 8px; } .sheet.doctor .r-small { margin-top: 8px; }
 }

@@ -14,8 +14,6 @@
   /* One entry for each calculator. To add one, copy an entry. */
   const TOOLS = {
     polyp: { file: "polyp surveillance", date: "Date of colonoscopy", checks: () => L.polypChecks(data.i, data.r), doctor: (o) => L.polypDoctor(data.i, data.r, o), patient: (o) => L.polypPatient(data.i, data.r, o) },
-    sibo: { file: "breath test", date: "Date of test", checks: () => ({ blocked: "", confirm: "", genetics: false, omitted: [] }), doctor: (o) => L.siboDoctor(data.i, data.r, data.S, o), patient: (o) => L.siboPatient(data.i, data.r, data.S, o),
-      suggest: () => L.siboOutcome(data.r, data.S, kept.acceptAlt), outcomes: () => Object.keys(L.OUTCOMES).filter((k) => data.r.isSibo || k !== "methane").map((k) => [k, L.OUTCOMES[k]]) },
     elder: { file: "endoscopy decision", date: "Date of decision", checks: () => L.elderChecks(data.i, st), doctor: (o) => L.elderDoctor(data.i, data.r, o), patient: (o) => L.elderPatient(data.i, data.r, o),
       suggest: () => L.elderOutcome(data.r), outcomes: () => Object.keys(L.ELDER_OUTCOMES).map((k) => [k, L.ELDER_OUTCOMES[k]]) }
   };
@@ -35,7 +33,6 @@
       if (b.type === "list") { const t = b.numbered ? "ol" : "ul"; return `<section>${h}<${t}>${b.items.map((x) => `<li>${esc(x)}</li>`).join("")}</${t}></section>`; }
       if (b.type === "facts") return `<section>${h}<dl${b.pairs ? ' class="pairs"' : ""}>${b.rows.map((a) => `<dt>${esc(a[0])}</dt><dd>${esc(a[1])}</dd>`).join("")}</dl></section>`;
       if (b.type === "table") return `<section>${h}<table><thead><tr>${b.head.map((t) => `<th scope="col">${esc(t)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((t, n) => (n ? `<td>${esc(t)}</td>` : `<th scope="row">${esc(t)}</th>`)).join("")}</tr>`).join("")}</tbody></table></section>`;
-      if (b.type === "chart") return `<section class="r-chart">${window.SiboPage.reportChart(data.r)}</section>`;
       return `<p class="r-small">${esc(b.text)}</p>`;
     };
     return `<article class="sheet ${rep.audience}">
@@ -67,7 +64,7 @@
 
   function draw() {
     const pt = who === "patient", T = TOOLS[tool], checks = T.checks(), suggested = T.suggest ? T.suggest() : "";
-    const alt = tool === "sibo" && data.r.C.agip === "POSITIVE (alt)", tick = (n, t, on) => `<label class="tick"><input type="checkbox" name="${n}"${on ? " checked" : ""}><span>${t}</span></label>`;
+    const alt = false, tick = (n, t, on) => `<label class="tick"><input type="checkbox" name="${n}"${on ? " checked" : ""}><span>${t}</span></label>`;
     box.innerHTML = `<div class="r-bar"><h2>Create report</h2><button type="button" class="btn" data-act="close">Close</button></div>
       <div class="r-cols"><form class="form" onsubmit="return false" autocomplete="off">
         <section class="sec"><div class="seg" style="margin:0"><label><input type="radio" name="who" value="doctor"${pt ? "" : " checked"}><span>Doctor</span></label><label><input type="radio" name="who" value="patient"${pt ? " checked" : ""}><span>Patient</span></label></div></section>

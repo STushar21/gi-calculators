@@ -1,5 +1,5 @@
 /* Safety checks. In the VS Code terminal run:  node tests/run-tests.js  (needs Node.js, optional) */
-const P = require("../js/polyp-logic.js"), S = require("../js/sibo-logic.js");
+const P = require("../js/polyp-logic.js");
 let pass = 0, fail = 0;
 const is = (name, got, want) => { if (got === want) pass++; else { fail++; console.log("FAILED: " + name + "\n   expected " + want + "\n   got      " + got); } };
 const zero = { aSmall: 0, aVillous: 0, aLarge: 0, aHgd: 0, sSmall: 0, sLarge: 0, sDys: 0, tsa: 0, hpSmall: 0, hpLarge: 0 };
@@ -55,33 +55,7 @@ is("possible serrated polyposis", flagged(run({ sLarge: 2, sSmall: 3 }), "serrat
 is("Charlson: 72, COPD, diabetes twice", P.charlson(72, { copd: true, dm: true, dmEnd: true }).total, 6);
 is("summary has three guidelines", ["BSG", "ESGE 2020", "USMSTF 2020"].every((g) => { const r = run({ aLarge: 1 }); return P.summary({ age: 62, comorbid: {}, stage: "baseline", prep: true, caecum: true, complete: true, lifetime: null, large: "none", cancer: "none", family: "none" }, r).includes(g); }), true);
 
-const okPrep = {}; S.PREP.forEach((p) => (okPrep[p.id] = true));
-const D = S.defaults(), rows = (a) => a.map((r) => ({ t: r[0], h2: r[1], ch4: r[2] === undefined ? null : r[2], co2: r[3] === undefined ? null : r[3], sym: r[4] === undefined ? null : r[4] }));
-const sibo = (a, o) => S.evaluate(Object.assign({ substrate: "Lactulose", dose: 10, analyser: "bench", correct: true, prep: okPrep, rows: rows(a) }, o), D);
-const ex = sibo(S.EXAMPLE.rows);
-is("example pattern", ex.pattern, "Hydrogen-predominant SIBO pattern (NAC)"); is("example count", ex.nPos + "/" + ex.nApp, "4/5"); is("example AGIP", ex.C.agip, "POSITIVE (alt)"); is("example peak", ex.d.peak.toFixed(2), "53.85"); is("example first 20 ppm", ex.d.firstNac, 90);
-is("borderline", sibo([[0, 5, 2], [30, 6, 2], [60, 10, 2], [90, 26, 2], [120, 30, 2]]).C.agip, "BORDERLINE");
-is("exactly 20 counts", sibo([[0, 5, 2], [60, 25, 2], [120, 25, 2]]).C.nac, "POSITIVE");
-is("no methane entered is not negative", sibo([[0, 5], [60, 6], [120, 6]]).C.ch4, "not measured");
-is("glucose AGIP-only is equivocal", sibo([[0, 5, 2], [60, 16, 2], [120, 16, 2]], { substrate: "Glucose", dose: 75 }).pattern, "Equivocal: positive only by a non-NAC criterion");
-is("lactose late rise has no colonic flag", sibo([[0, 5, 2], [90, 6, 2], [120, 40, 2]], { substrate: "Lactose", dose: 25 }).flags[4].level, "ok");
-is("no baseline blocked", sibo([[15, 5, 2], [30, 6, 2]]).ready, false);
-is("pre-test high", S.preTest({ motility: true, bloating: true, ppi: true, mimics: true }, false).band, "High");
-is("pre-test alarm", S.preTest({ motility: true }, true).band, "Investigate first");
-
-/* ---- Reports ---- */
-global.SiboReference = undefined;
 const R = require("../js/report-logic.js");
-const si = (a, o) => { const i = Object.assign({ substrate: "Lactulose", dose: 10, analyser: "bench", correct: true, prep: okPrep, rows: rows(a) }, o); return { i, r: S.evaluate(i, D) }; };
-const out = (x, alt) => R.siboOutcome(x.r, D, alt !== false);
-const exi = si(S.EXAMPLE.rows), late = [[0, 5, 2, 5], [15, 6, 2, 5], [60, 10, 2, 5], [90, 26, 2, 5], [120, 30, 2, 5]];
-is("report: example is positive", out(exi), "positive"); is("report: example unclear if alternative not accepted", out(exi, false), "unclear");
-is("report: borderline is unclear", out(si(late)), "unclear");
-is("report: poor prep needs repeating", out(si(S.EXAMPLE.rows, { prep: Object.assign({}, okPrep, { diet: false }) })), "repeat");
-is("report: methane only", out(si([[0, 5, 2, 5], [15, 6, 9, 5], [60, 8, 14, 5], [120, 12, 15, 5]])), "methane");
-is("report: plain negative", out(si([[0, 5, 2, 5], [15, 6, 2, 5], [60, 8, 2, 5], [120, 12, 2, 5]])), "negative");
-is("report: short negative needs repeating", out(si([[0, 5, 2, 5], [15, 6, 2, 5], [60, 11, 2, 5]])), "repeat");
-is("report: flat trace is unclear", out(si([[0, 5, 2, 5], [15, 6, 2, 5], [120, 6, 2, 5]])), "unclear");
 const pi = (polyps, o) => { const i = Object.assign({ age: 62, cfs: null, comorbid: {}, stage: "baseline", prior: "", prep: true, caecum: true, complete: true, polyps: Object.assign({}, zero, polyps), lifetime: null, large: "none", unclear: false, cancer: "none", family: "none", syn: {} }, o); return { i, r: P.evaluate(i) }; };
 const ph = (x, o) => R.polypPatient(x.i, x.r, Object.assign({ next: "x", date: "2026-12-18" }, o)), top = (rep) => rep.blocks[0].text;
 is("patient: none", top(ph(pi({ aSmall: 1 }))), "You do not need a follow-up colonoscopy");
@@ -121,4 +95,6 @@ is("75+: ERCP grade 4", el({ procedure: "ercp", ercp: 4, tier: 1 }).r.final, 2);
 is("75+: audit row has 15 columns", E.auditRow(big.i, big.r, "18-Dec-2026").split("\t").length, 15);
 ["go", "discuss", "no", "declined"].forEach((k) => { const x = el({ cfs: 8, flags: { hf: true, dementia: true } }), t = R.toText(R.elderPatient(x.i, x.r, { next: "x", outcome: k }), {}); is("75+: patient report wording, " + k, /frail|dementia|charlson|life expectancy|cancer|class|MDT/i.test(t), false); });
 is("75+: not planned needs a discussion", !!R.elderChecks(big.i, { outcome: "no" }).confirm, true);
+
+
 console.log(pass + " checks passed, " + fail + " failed."); process.exit(fail ? 1 : 0);
