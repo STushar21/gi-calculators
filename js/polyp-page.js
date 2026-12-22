@@ -22,10 +22,10 @@
   const tick = (name, label, on, extra) => `<label class="tick"><input type="checkbox" name="${name}"${on ? " checked" : ""}><span>${label}</span>${extra || ""}</label>`;
 
   page.innerHTML = `
-  <div class="head"><h2>Polyp surveillance</h2>
+  <div class="head"><div><h2>Polyp surveillance</h2></div>
     <div class="acts"><button class="btn" type="button" id="p-reset">Start again</button><button class="btn main" type="button" id="p-copy" disabled>Create report</button></div></div>
   <div class="cols">
-  <form class="form" id="p-form" autocomplete="off" onsubmit="return false">
+  <form class="form" id="p-form" autocomplete="off" onsubmit="return false"><div class="fcol">
     <section class="sec"><h3>Patient</h3>
       <div class="grid2">
         <label class="field"><span>Age</span><input type="number" name="age" inputmode="numeric" min="18" max="110"></label>
@@ -40,7 +40,7 @@
       <label class="field" id="p-prior" hidden><span>Findings at baseline (changes the US interval only)</span><select name="prior">${opt("", "Not known: use current findings only")}${opt("low", "Normal, or 1 to 4 adenomas under 10 mm")}${opt("high", "High risk: 5 or more, 10 mm or more, villous or high-grade")}</select></label>
       ${tick("prep", "Bowel preparation adequate", true)}${tick("caecum", "Caecum reached", true)}${tick("complete", "All polyps completely removed", true)}
     </section>
-    <section class="sec"><h3>Polyps on final histology</h3>
+    </div><div class="fcol"><section class="sec"><h3>Polyps on final histology</h3>
       <p class="hint">Put each polyp in one row only. A 12 mm adenoma with high-grade dysplasia goes under high-grade dysplasia. Leave out rectal hyperplastic polyps of 5 mm or less.</p>
       ${POLYPS.map(([g, rows]) => `<h4 class="group-t">${g}</h4>` + rows.map(([id, t]) => `<div class="count"><div id="l-${id}">${t}</div><div class="step"><button type="button" data-step="-1" data-for="${id}" aria-label="One fewer: ${t}">&minus;</button><input type="number" inputmode="numeric" min="0" max="200" name="${id}" value="0" aria-labelledby="l-${id}"><button type="button" data-step="1" data-for="${id}" aria-label="One more: ${t}">+</button></div></div>`).join("")).join("")}
       <label class="field" style="margin-top:16px"><span>Lifetime adenoma total, including today (if known)</span><input type="number" name="lifetime" inputmode="numeric" min="0" max="999"></label>
@@ -53,7 +53,7 @@
     <section class="sec"><h3>Family history and syndromes</h3>
       <label class="field"><span>Closest match</span><select name="family">${Object.keys(L.FAMILY).map((k) => opt(k, L.FAMILY[k].label)).join("")}</select></label>
       ${tick("sy_lynch", "Lynch syndrome", false)}${tick("sy_fap", "Familial adenomatous polyposis (FAP)", false)}${tick("sy_map", "MUTYH polyposis", false)}${tick("sy_sps", "Serrated polyposis syndrome", false)}${tick("sy_young", "Personal history of bowel cancer under 50", false)}
-    </section>
+    </section></div>
   </form>
   <div class="results" id="p-results" aria-live="polite"></div></div>`;
 

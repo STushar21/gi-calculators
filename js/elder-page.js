@@ -9,8 +9,8 @@
   page.innerHTML = `
   <div class="subtabs" role="tablist" aria-label="Endoscopy at 75 and over">${VIEWS.map(([id, t], n) => `<button type="button" role="tab" id="et-${id}" aria-controls="ev-${id}" data-view="${id}" aria-selected="${!n}">${t}</button>`).join("")}</div>
   <div id="ev-decide" role="tabpanel" aria-labelledby="et-decide">
-    <div class="head"><h2>Endoscopy at 75 and over</h2><div class="acts"><button class="btn" type="button" id="e-reset">Start again</button><button class="btn" type="button" id="e-audit" disabled>Copy audit row</button><button class="btn main" type="button" id="e-report" disabled>Create report</button></div></div>
-    <div class="cols"><form class="form" id="e-form" autocomplete="off" onsubmit="return false">
+    <div class="head"><div><h2>Endoscopy at 75 and over</h2></div><div class="acts"><button class="btn" type="button" id="e-reset">Start again</button><button class="btn" type="button" id="e-audit" disabled>Copy audit row</button><button class="btn main" type="button" id="e-report" disabled>Create report</button></div></div>
+    <div class="cols"><form class="form" id="e-form" autocomplete="off" onsubmit="return false"><div class="fcol">
       <section class="sec"><h3>Indication and wishes</h3>
         <label class="field"><span>Indication</span><select name="tier">${opt("", "Choose")}${[1, 2, 3, 4].map((n) => opt(n, L.TIERS[n].label)).join("")}</select></label><p class="hint" id="e-tier" style="margin:6px 0 0"></p>
         <label class="field" style="margin-top:12px"><span>Capacity and wishes</span><select name="wishes">${opt("", "Choose")}${Object.keys(L.WISHES).map((k) => opt(k, L.WISHES[k])).join("")}</select></label></section>
@@ -18,13 +18,13 @@
         <label class="field"><span>Clinical Frailty Scale, usual state 2 weeks before this illness</span><select name="cfs">${opt("", "Choose")}${L.CFS.map((t, n) => opt(n + 1, n + 1 + ", " + t)).join("")}</select></label>
         <label class="field"><span>Age (recorded only, never changes the result)</span><input type="number" name="age" inputmode="numeric" min="18" max="120"></label></section>
       <section class="sec"><h3>Comorbidity flags</h3><p class="hint">Two or more move the class one worse.</p>${L.FLAGS.map((f) => tick("fl_" + f.id, f)).join("")}</section>
-      <section class="sec"><details><summary><h3>Charlson score</h3><span class="sumval" id="e-ch">Optional, 0</span></summary><p class="hint">Comorbidity only, with no age points. A score of 3 or more also moves the class one worse, but the shift is applied once.</p>${L.CHARLSON.map((c) => tick("ch_" + c.id, c, c.points)).join("")}</details></section>
+      </div><div class="fcol"><section class="sec"><details><summary><h3>Charlson score</h3><span class="sumval" id="e-ch">Optional, 0</span></summary><p class="hint">Comorbidity only, with no age points. A score of 3 or more also moves the class one worse, but the shift is applied once.</p>${L.CHARLSON.map((c) => tick("ch_" + c.id, c, c.points)).join("")}</details></section>
       <section class="sec"><h3>Planned procedure</h3>
         <label class="field"><span>Procedure</span><select name="procedure">${opt("", "Choose")}${Object.keys(L.PROCEDURES).map((k) => opt(k, L.PROCEDURES[k].label)).join("")}</select></label>
         <div id="e-poly" hidden>${tick("polypectomy", { label: "Polypectomy of a known polyp" })}<div id="e-smsa" hidden><p class="hint" style="margin-top:6px">SMSA: complete all four.</p><div class="grid2">${Object.keys(L.SMSA).map((k) => `<label class="field"><span>${L.SMSA[k].label}</span><select name="sm_${k}">${opt("", "Choose")}${L.SMSA[k].options.map((o) => opt(o[0], `${o[1]} (${o[2]})`)).join("")}</select></label>`).join("")}</div><p class="hint" id="e-score" style="margin:10px 0 0"></p></div></div>
         <label class="field" id="e-ercp" hidden><span>ASGE complexity grade</span><select name="ercp">${opt("", "Not graded")}${[1, 2, 3, 4].map((n) => opt(n, "Grade " + n)).join("")}</select></label></section>
       <section class="sec"><h3>Other factors</h3><p class="hint">These change how and when to scope, not whether.</p>${L.OVERLAYS.map((o) => tick("ov_" + o.id, o)).join("")}</section>
-    </form><div class="results" id="e-results" aria-live="polite"></div></div></div>
+    </div></form><div class="results" id="e-results" aria-live="polite"></div></div></div>
   <div id="ev-matrix" role="tabpanel" aria-labelledby="et-matrix" hidden></div>
   <div id="ev-guide" role="tabpanel" aria-labelledby="et-guide" hidden></div>`;
 

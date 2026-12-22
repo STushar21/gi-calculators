@@ -68,11 +68,20 @@ window.ToolPage = (function () {
     const views = cfg.tools.map((t) => [t.id, t.tab]);
     page.innerHTML = `<div class="subtabs" role="tablist" aria-label="${esc(cfg.title)}">${views.map(([id, t], n) => `<button type="button" role="tab" id="${cfg.id}-t-${id}" aria-controls="${cfg.id}-v-${id}" data-view="${id}" aria-selected="${!n}">${esc(t)}</button>`).join("")}</div>
       ${cfg.tools.map((t, n) => `<div id="${cfg.id}-v-${t.id}" role="tabpanel" aria-labelledby="${cfg.id}-t-${t.id}"${n ? " hidden" : ""}>${t.reference ? `<div class="head"><h2>${esc(t.title)}</h2></div><div class="refbody">${t.reference(table)}</div>` : `
-        <div class="head"><h2>${esc(t.title)}</h2><div class="acts"><button class="btn" type="button" data-act="reset">Start again</button><button class="btn main" type="button" data-act="report" disabled>Create report</button></div></div>
-        ${t.intro ? `<p class="lede">${esc(t.intro)}</p>` : ""}
+        <div class="head"><div><h2>${esc(t.title)}</h2>${t.intro ? `<p class="lede">${esc(t.intro)}</p>` : ""}</div><div class="acts"><button class="btn" type="button" data-act="reset">Start again</button><button class="btn main" type="button" data-act="report" disabled>Create report</button></div></div>
         <div class="cols"><form class="form" autocomplete="off" onsubmit="return false"><section class="sec">${t.fields.map((f) => field(f, cfg.id + "-" + t.id)).join("")}</section></form><div class="results" aria-live="polite"></div></div>
-        ${t.limits ? `<section class="box notes limits"><h3>Limits</h3>${t.limits.map((p) => `<p>${esc(p)}</p>`).join("")}</section>` : ""}`}</div>`).join("")}`;
+`}</div>`).join("")}`;
     page.querySelectorAll(".sec").forEach((s) => { if (!s.textContent.trim() && !s.querySelector("input,select")) s.remove(); });
+    /* Two form panels on a wide screen: split the sections so the two columns are about the same length */
+    page.querySelectorAll(".cols > .form").forEach((f) => {
+      const secs = Array.from(f.children).filter((x) => x.matches("section"));
+      const a = document.createElement("div"), b = document.createElement("div"); a.className = b.className = "fcol";
+      if (secs.length < 2) { secs.forEach((s) => a.appendChild(s)); f.appendChild(a); f.parentNode.classList.add("one"); return; }
+      const w = secs.map((s) => s.querySelectorAll(".field, .tick, tr").length + 1), total = w.reduce((x, y) => x + y, 0);
+      let run = 0; secs.forEach((s, k) => { (run >= total / 2 - w[k] / 3 ? b : a).appendChild(s); run += w[k]; });
+      if (!b.children.length) b.appendChild(a.lastElementChild);
+      f.appendChild(a); f.appendChild(b);
+    });
 
     let view = cfg.tools[0].id;
     const last = {};
@@ -81,8 +90,11 @@ window.ToolPage = (function () {
       const form = box.querySelector("form"), v = read(form);
       t.fields.forEach((f) => { if (f.when && f.name !== undefined) { const el = form.querySelector(`.fld[data-f="${f.name}"]`); if (el) el.hidden = !f.when(v); } });
       form.querySelectorAll(".sec").forEach((s) => (s.hidden = !Array.from(s.querySelectorAll(".fld")).some((x) => !x.hidden) && !!s.querySelector(".fld")));
+      /* On a wide screen, a form panel with nothing left to show is hidden and the result takes its space */
+      const fc = Array.from(form.querySelectorAll(".fcol"));
+      if (fc.length === 2) { fc.forEach((c) => (c.hidden = !c.querySelector(".sec:not([hidden])"))); form.parentNode.classList.toggle("one", fc.some((c) => c.hidden)); }
       const r = t.view(v);
-      box.querySelector(".results").innerHTML = results(r);
+      box.querySelector(".results").innerHTML = results(r) + (t.limits ? `<section class="box notes limits"><h3>Limits</h3>${t.limits.map((p) => `<p>${esc(p)}</p>`).join("")}</section>` : "");
       box.querySelector("[data-act=report]").disabled = !r.ready;
       last[t.id] = r.ready ? { v, r } : null;
       if (view === t.id && window.App) App.peek(cfg.id, r.ready ? r.headline : r.errors[0]);
