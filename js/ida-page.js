@@ -14,6 +14,11 @@
   const num = (name, label, min, max, step, hint) => ({ type: "number", name, label, min, max, step, hint, short: label.replace(/ \(.*\)$/, "") });
 
   const fields = [
+    { type: "sec", title: "Who is seeing the patient" },
+    { type: "choice", name: "setting", label: "Setting", options: [["Community", "Community (GP surgery)"], ["Hospital", "Hospital (secondary care)"]] },
+    { type: "choice", name: "roleC", label: "Your role", short: "Role", options: L.ROLES.Community, stack: true, when: (v) => v.setting === "Community" },
+    { type: "choice", name: "roleH", label: "Your role", short: "Role", options: L.ROLES.Hospital, stack: true, when: (v) => v.setting === "Hospital" },
+    { type: "select", name: "spec", label: "Your specialty", short: "Specialty", options: L.SPECIALTIES, when: (v) => v.setting === "Hospital" },
     { type: "sec", title: "Patient" },
     num("age", "Age (years)", 0, 120, 1),
     { type: "choice", name: "sex", label: "Sex", options: ["Male", "Female"] },
@@ -54,7 +59,7 @@
     num("cfs", "Clinical Frailty Scale (1 to 9)", 1, 9, 1, "Needed at 65 and over"),
     { type: "html", html: '<p class="fhint ida-sub">Comorbidity flags. Two or more move one class worse; eGFR under 30 counts as one.</p>' },
     { type: "ticks", name: "f", items: L.FLAGS, short: "Comorbidity flags", always: true },
-    { type: "choice", name: "bene", label: "Would the result change care?", short: "Result would change care", options: yn },
+    { type: "choice", name: "bene", label: "Would investigation change care or the outcome?", short: "Investigation would change care", options: yn },
     { type: "choice", name: "wish", label: "Patient's decision", options: ["Accepts", "Undecided", "Declines"] },
     { type: "choice", name: "prep", label: "Can manage bowel prep?", options: yn }
   ];
@@ -71,27 +76,39 @@
 
   function view(v) {
     const i = input(v), r = L.calc(i, T);
-    if (r.route === "INC") return { ready: false, errors: [["age", "Enter the age."], ["sex", "Choose the sex."], ["hb", "Enter the haemoglobin."]].filter((x) => !(typeof i[x[0]] === "number" ? isFinite(i[x[0]]) : i[x[0]])).map((x) => x[1]) };
+    const who = [!v.setting ? "Choose the setting: community or hospital." : "", v.setting === "Community" && !v.roleC ? "Choose your role." : "", v.setting === "Hospital" && !v.roleH ? "Choose your role." : "", v.setting === "Hospital" && !v.spec ? "Choose your specialty." : ""].filter(Boolean);
+    if (r.route === "INC" || who.length) return { ready: false, errors: who.concat([["age", "Enter the age."], ["sex", "Choose the sex."], ["hb", "Enter the haemoglobin."]].filter((x) => !(typeof i[x[0]] === "number" ? isFinite(i[x[0]]) : i[x[0]])).map((x) => x[1])) };
+    const hosp = v.setting === "Hospital", role = hosp ? v.roleH : v.roleC;
+    const p = L.pathway(i, r, { setting: v.setting, role, spec: v.spec || "" });
     const flags = [];
-    if (r.haem === "SAME DAY" || r.haem === "URGENT") flags.push({ title: "Haematology: " + cap(r.haem), text: r.haemWhy, tone: "red" });
-    if (r.grp && (r.stop || "CDE".indexOf(r.cls) > -1)) flags.push({ title: "Frailty or patient choice changes this plan", text: "Follow the endoscopy decision below.", tone: "amber" });
+    if (p.signoff.length) flags.push({ title: (hosp ? "Sign-off" : "Before you decide") + " (" + role.toLowerCase().replace(/^gp$/, "GP").replace(/^acp$/, "ACP") + ")", text: p.signoff.join(" "), tone: p.signoff.some((x) => /^Escalate|Needs consultant|Outside nurse|Discuss a decision/.test(x)) ? "amber" : "teal" });
+    if ((r.haem === "SAME DAY" || r.haem === "URGENT") && hosp) flags.push({ title: "Haematology: " + cap(r.haem), text: r.haemWhy, tone: "red" });
+    if (hosp && r.grp && (r.stop || "CDE".indexOf(r.cls) > -1)) flags.push({ title: "Frailty or patient choice changes this plan", text: "Follow the endoscopy decision below.", tone: "amber" });
     if (r.checks) flags.push({ title: "Entries to check", text: r.checks, tone: "amber" });
     const IS = L.ironStatus(T)[r.cat];
     const tests = r.tests.filter((t) => t[1] !== "NOT NEEDED NOW"), quiet = r.tests.filter((t) => t[1] === "NOT NEEDED NOW").map((t) => t[0]);
     const scope = r.grp ? `<dl class="out"><dt>Decision</dt><dd><b>${esc(cap(r.out))}</b></dd><dt>Frailty class</dt><dd>${esc(r.classText)}</dd><dt>Lower GI or small bowel</dt><dd>${esc(r.low)}</dd><dt>Upper GI</dt><dd>${esc(r.up)}</dd></dl>`
       : `<p>${esc(r.out)}. ${esc(r.classText)}.</p>`;
-    const html = `
-      <section class="box"><h3>What to do</h3><p>${esc(r.whatToDo)}</p>${r.why ? `<p class="ida-why"><b>Based on</b> ${esc(r.why)}</p>` : ""}${r.basis ? `<p class="ida-why"><b>Guideline</b> ${esc(r.basis)}</p>` : ""}</section>
-      <section class="box"><h3>Endoscopy decision</h3>${scope}</section>
+    const refs = p.refer.map((x) => `<li><span class="tn">${esc(x.to)}</span><span class="st st-${x.urgent ? "bad" : x.advice || x.soft ? "maybe" : "act"}">${x.urgent ? "Same day" : x.advice ? "Advice" : x.soft ? "Consider" : "Refer"}</span><small>${esc(x.how)}${x.why ? ". " + esc(x.why) : ""}</small></li>`).join("");
+    const decision = hosp
+      ? `<section class="box"><h3>Your triage as ${esc(role.toLowerCase())}, ${esc(v.spec.toLowerCase())}</h3><dl class="out"><dt>Triage</dt><dd><b>${esc(p.title)}</b></dd><dt>Lead specialty</dt><dd>${esc(p.lead)}</dd>${p.also.length ? `<dt>Also involve</dt><dd>${esc(p.also.join("; "))}</dd>` : ""}${p.fit ? `<dt>Your specialty</dt><dd>${esc(p.fit)}</dd>` : ""}</dl>${p.actions.concat(p.notes).map((x) => `<p class="ida-why">${esc(x)}</p>`).join("")}</section>`
+      : `<section class="box"><h3>Your decision as ${esc(role === "GP" || role === "ACP" ? role : role.toLowerCase())}</h3>${refs ? `<ul class="ida-tests">${refs}</ul>` : `<p><b>${esc(p.title)}${/[?.]$/.test(p.title) ? "" : "."}</b> ${esc(p.sub)}</p>`}${p.notes.map((x) => `<p class="ida-why"><b>Note</b> ${esc(x)}</p>`).join("")}<dl class="out">${p.actions.map((x, n) => `<dt>${n === p.actions.length - 1 ? "Safety net" : "Next"}</dt><dd>${esc(x)}</dd>`).join("")}</dl></section>`;
+    const html = decision + `
+      <section class="box"><h3>${hosp ? "Pathway" : "Pathway in secondary care"}</h3><p>${esc(r.whatToDo)}</p>${r.why ? `<p class="ida-why"><b>Based on</b> ${esc(r.why)}</p>` : ""}${r.basis ? `<p class="ida-why"><b>Guideline</b> ${esc(r.basis)}</p>` : ""}</section>
+      ${hosp || p.decision === "refer" ? `<section class="box"><h3>Endoscopy decision</h3>${scope}</section>` : ""}
       <section class="box"><h3>Iron status and haematology</h3><dl class="out"><dt>Iron status</dt><dd><b>${esc(r.ironName)}.</b> ${esc(IS[2])}</dd><dt>Haematology</dt><dd><b>${esc(cap(r.haem))}.</b> ${esc(r.haemWhy)}</dd></dl></section>
       <section class="box"><h3>Investigations</h3><ul class="ida-tests">${tests.map((t) => `<li><span class="tn">${esc(t[0])}</span><span class="st st-${STATUS[t[1]] || "maybe"}">${esc(cap(t[1]))}</span><small>${esc(t[2])}</small></li>`).join("")}</ul>${quiet.length ? `<p class="ida-why"><b>Not needed now</b> ${esc(quiet.join("; "))}</p>` : ""}</section>
       ${r.present.length ? `<section class="box"><h3>Risk factors present</h3><ul class="ida-tests">${r.present.map((c) => `<li><span class="tn">${esc(c[1])}</span><span class="st st-quiet">${esc(c[2])}</span><small>${esc(c[4])}</small></li>`).join("")}</ul></section>` : ""}
       <section class="box"><h3>Treatment and follow-up</h3><dl class="out"><dt>Iron</dt><dd>${esc(r.iron)}</dd><dt>Monitoring</dt><dd>${esc(r.monitoring)}</dd>${r.grp ? `<dt>Before endoscopy</dt><dd>${esc(r.beforeScope.trim())}</dd>` : ""}${typeof i.age === "number" && i.age >= T.ageOld ? `<dt>Aged ${T.ageOld} and over</dt><dd>${esc(r.older)}</dd>` : ""}<dt>Safety net</dt><dd>${esc(r.safety)}</dd></dl></section>
       ${r.missing ? `<section class="box notes"><h3>Missing information</h3><p>${esc(r.missing)}</p></section>` : ""}`;
     const plan = [["Patient", r.patient], ["What to do", r.whatToDo], ["Based on", r.why || "None"], ["Guideline", r.basis || "None"]];
-    return { ready: true, headline: r.routeName, sub: r.urgency, tone: TONE[r.route] || "teal", flags, html,
+    const dec = [["Setting", v.setting + ", " + role + (hosp ? ", " + v.spec : "")], [hosp ? "Triage" : "Decision", p.title], [hosp ? "Lead specialty" : "Detail", hosp ? p.lead : p.sub]]
+      .concat(hosp ? [["Also involve", p.also.join("; ") || "None"], ["Your specialty", p.fit || ""]] : p.refer.map((x) => [x.to, x.how + (x.why ? ". " + x.why : "")]))
+      .concat(p.signoff.map((x) => ["Sign-off", x]), p.notes.map((x) => ["Note", x]), p.actions.map((x) => ["Action", x]));
+    return { ready: true, headline: p.title, sub: p.sub, tone: p.tone || TONE[r.route] || "teal", flags, html,
       report: {
-        sections: [{ title: "Plan", rows: plan },
+        title: hosp ? "Iron deficiency anaemia: hospital triage" : "Iron deficiency anaemia: referral decision",
+        sections: [{ title: hosp ? "Triage" : "Referral decision", rows: dec }, { title: "Pathway", rows: plan },
           { title: "Iron status, frailty and endoscopy", rows: [["Iron status", r.ironName + ": " + IS[2]], ["Frailty class", r.classText], ["Endoscopy decision", r.out]].concat(r.grp ? [["Lower GI or small bowel", r.low], ["Upper GI", r.up]] : []) },
           { title: "Haematology", rows: [["Urgency", cap(r.haem)], ["Reason", r.haemWhy]] }],
         tables: [{ title: "Investigations", head: ["Test", "Status", "Why"], rows: tests.map((t) => [t[0], cap(t[1]), t[2]]).concat(quiet.length ? [["Not needed now", "", quiet.join("; ")]] : []) },
@@ -112,13 +129,14 @@
   const note = () => { const ch = changed(); return ch.length ? `<p class="ida-why">${ch.length} threshold${ch.length > 1 ? "s" : ""} changed from this site's defaults: ${ch.map((t) => esc(t[1].toLowerCase()) + " " + T[t[0]]).join("; ")}.</p>` : ""; };
   const assess = {
     id: "assess", tab: "Assess", title: "Iron deficiency anaemia fast track",
-    intro: "For adults of all ages, including 75 and over. Route, tests, endoscopy choice by frailty, haematology and iron.",
-    examples, fields, view,
+    intro: "For adults, including 75 and over. In the community: refer or not, and to whom. In hospital: triage and which specialty leads.",
+    examples, fields, view, keep: ["setting", "roleC", "roleH", "spec"],
     reportTitle: "Iron deficiency anaemia: decision and investigation plan", dateLabel: "Date",
     get limits() {
       return ["Local proposal, not validated and not yet approved by a governance group. The routes follow BSG 2021, BSG/ACPGBI 2025 and NICE NG12; the frailty matrix, the Hb 70 limit and the cell count limits are local proposals. The clinician remains responsible for the decision.",
         `Ferritin limits on this site: absolute deficiency below ${T.ferAbs}, unlikely above ${T.ferUnl} (the workbook uses 45 and 150). Change them on the Thresholds tab.`,
-        "Unticked red flags, conditions and comorbidity flags are read as No. Leave a question unanswered rather than guess."];
+        "Unticked red flags, conditions and comorbidity flags are read as No. Leave a question unanswered rather than guess.",
+        "Who decides follows usual NHS practice, not a local policy: GPs and ACPs refer; practice nurses and pharmacists discuss with a GP; specialist nurses vet straight-to-test for fast track and urgent IDA in frailty classes A and B; other decisions not to investigate, to modify tests or to discharge need a consultant. Replace with your local scheme of delegation."];
     }
   };
 

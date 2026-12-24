@@ -118,7 +118,7 @@ window.ToolPage = (function () {
         btn.addEventListener("click", () => menu(list.hidden));
         list.addEventListener("click", (e) => {
           const b = e.target.closest("[data-ex]"); if (!b) return;
-          const x = t.examples[Number(b.dataset.ex)]; form.reset();
+          const x = t.examples[Number(b.dataset.ex)], kept = (t.keep || []).map((k) => [k, form.elements[k] && form.elements[k].value]); form.reset(); kept.forEach((k) => { if (k[1]) form.elements[k[0]].value = k[1]; });   /* t.keep: answers a loaded example leaves alone */
           Object.keys(x.values).forEach((k) => { const el = form.elements[k]; if (!el) return; if (el.type === "checkbox") el.checked = !!x.values[k]; else el.value = x.values[k]; });
           menu(false); btn.focus(); render(t); if (window.App) App.toast(x.label + " example loaded. Not a real patient.");
         });
@@ -127,7 +127,7 @@ window.ToolPage = (function () {
       }
       box.querySelector("[data-act=report]").addEventListener("click", () => {
         const x = last[t.id]; if (!x) return;
-        ReportPage.open("tool", { file: cfg.file + " " + t.tab.toLowerCase(), title: t.reportTitle || t.title + " report", date: t.dateLabel || "Date", inputs: answers(t, x.v), r: x.r, footnote: cfg.footnote });
+        ReportPage.open("tool", { file: cfg.file + " " + t.tab.toLowerCase(), title: (x.r.report && x.r.report.title) || t.reportTitle || t.title + " report", date: t.dateLabel || "Date", inputs: answers(t, x.v), r: x.r, footnote: cfg.footnote });
       });
       render(t);
     });

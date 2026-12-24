@@ -279,6 +279,133 @@
     ];
   }
 
+
+  /* ============================================================
+     WHO IS SEEING THE PATIENT: community and hospital set-ups.
+     Sits on top of calc(); it never changes the route, class or tests.
+     Role rules follow usual NHS practice (December 2026, owner's instruction):
+     - GP and ACP make referral decisions. An ACP not referring a frail patient on a cancer or urgent
+       route discusses it with the supervising GP. Practice nurses and pharmacists discuss every
+       referral decision with a GP or ACP.
+     - Hospital: specialist nurses vet straight-to-test for fast track and urgent IDA in frailty
+       classes A and B, under protocol. Everything else, and every decision not to investigate,
+       to modify the tests or to discharge, needs a consultant. Other doctors need consultant
+       sign-off for the same decisions.
+     ============================================================ */
+  const TRIAGE = [
+    [1, "Same day", "red"], [2, "Urgent suspected cancer", "red"], [3, "Urgent, non-cancer", "amber"], [4, "Routine", "teal"], [5, "Not for investigation", "green"]
+  ];
+  const SPECIALTIES = ["Gastroenterology", "Haematology", "Acute medicine", "Other"];
+  const ROLES = { Community: ["GP", "ACP", "Practice nurse or pharmacist"], Hospital: ["Consultant", "Specialist nurse", "Other doctor"] };
+
+  /* Referrals other than the GI and haematology ones, from the same answers */
+  function otherReferrals(i, r) {
+    const rf = i.r || {}, c = i.c || {}, age = num(i.age) ? i.age : null, out = [];
+    if (Y(rf.pmb)) out.push({ to: "Gynaecology", how: age !== null && age >= 55 ? "Suspected cancer pathway" : "Consider suspected cancer pathway (under 55)", why: "Postmenopausal bleeding (NICE NG12)" });
+    if (i.urine === "Visible blood" && age !== null && age >= 45) out.push({ to: "Urology", how: "Suspected cancer pathway", why: "Visible haematuria at 45 or over (NICE NG12)" });
+    else if (i.urine === "Non-visible blood" && age !== null && age >= 60) out.push({ to: "Urology", how: "Suspected cancer pathway if dysuria or raised white cell count; otherwise non-urgent", why: "Non-visible haematuria at 60 or over (NICE NG12)" });
+    if (Y(c.hmb) && i.meno !== "Postmenopausal") out.push({ to: "Gynaecology", how: "Treat in primary care first, or routine referral (NICE NG88)", why: "Heavy menstrual bleeding", soft: true });
+    return out;
+  }
+  const giTarget = (r) => r.lgn && r.ugn ? "lower and upper GI" : r.ugn ? "upper GI" : "lower GI";
+
+  /* s: { setting: "Community" | "Hospital", role, spec }. Returns what this person should do. */
+  function pathway(i, r, s) {
+    const o = { setting: s.setting, role: s.role, refer: [], actions: [], signoff: [], notes: [] };
+    if (r.route === "INC" || r.route === "AGE") { o.title = r.routeName; o.tone = "teal"; o.sub = r.action; return o; }
+    const frail = r.grp !== "" && (r.cls === "D" || r.cls === "E"), stopped = r.grp !== "" && r.stop;
+    const haemSame = r.haem === "SAME DAY", haemUrg = r.haem === "URGENT", haemAdv = r.haem === "ADVICE OR ROUTINE";
+    return s.setting === "Hospital" ? hospital(i, r, s, o, frail, stopped, haemSame, haemUrg, haemAdv) : community(i, r, s, o, frail, stopped, haemSame, haemUrg, haemAdv);
+  }
+
+  function community(i, r, s, o, frail, stopped, haemSame, haemUrg, haemAdv) {
+    const R = r.route, gi = [];
+    /* 1. Acutely unwell: same day, no frailty gate */
+    if (R === "DAY") o.refer.push({ to: "Acute medicine (or GI bleed service)", how: "Same day", why: r.why || "Active bleeding, severe symptoms or Hb below the same-day limit", urgent: true });
+    if (haemSame) o.refer.push({ to: "Haematology (on-call)", how: "Same day: phone now", why: r.hd, urgent: true });
+    /* 2. GI investigation, gated by frailty and choice */
+    if (R === "USC") gi.push({ to: "Gastroenterology", how: "Suspected cancer pathway, " + giTarget(r) + " (28-day Faster Diagnosis Standard)", why: r.why });
+    if (R === "UNC") gi.push({ to: "Gastroenterology", how: "Urgent, non-cancer IDA referral", why: r.why });
+    if (R === "SB") gi.push({ to: "Gastroenterology", how: "Urgent: recurrent or refractory IDA after normal scopes (small bowel next)", why: r.why });
+    if (gi.length) {
+      if (i.wish === "Declines") { o.gate = "declines"; o.notes.push("The patient declines investigation. Do not refer for tests; treat in primary care and record the decision and what was explained."); }
+      else if (i.bene === "No") { o.gate = "no-change"; o.notes.push("Investigation would not change care. Do not refer for tests; treat in primary care and record the decision."); }
+      else if (frail && i.bene !== "Yes") { o.gate = "ask"; o.notes.push("Frailty class " + r.cls + ". Decide whether investigation in secondary care would change the outcome, then answer \u201cWould investigation change care or the outcome?\u201d. If not, treat in primary care and the pathway stops here."); }
+      else if (r.cls === "E") { o.refer.push({ to: "Gastroenterology", how: "Advice and Guidance, not a referral for tests", why: "Frailty class E: investigation is not recommended unless it would relieve symptoms", advice: true }); }
+      else { gi[0].why += r.cls === "D" ? ". Frailty class D: shared decision, say so in the referral" : ""; o.refer.push(gi[0]); }
+    }
+    if (R === "PREG") o.refer.push({ to: "Maternity team", how: "Per maternity service; discuss directly with GI if FIT is positive or there is a red flag", why: "Anaemia in pregnancy" });
+    /* 3. Haematology */
+    if (haemUrg) o.refer.push({ to: "Haematology", how: "Urgent (suspected haematological cancer where nodes, spleen, paraprotein or a dysplastic film)", why: r.hu });
+    else if (haemAdv && !haemSame) o.refer.push({ to: "Haematology", how: "Advice and Guidance, or routine referral", why: r.hr, advice: true });
+    /* 4. The cause of functional iron deficiency */
+    if (R === "FID" || R === "FIDNA") o.notes.push("Functional iron deficiency: the GI tract is not the first place to look. Treat the driver; ask the specialty managing it (cardiology, renal, rheumatology, oncology) about IV iron.");
+    otherReferrals(i, r).forEach((x) => o.refer.push(x));
+    /* 5. Decision */
+    const real = o.refer.filter((x) => !x.advice && !x.soft), wait = ["FER", "IND", "FITREQ", "FITNR"].indexOf(R) > -1;
+    if (real.length) { o.decision = "refer"; o.title = "Refer: " + uniq(real.map((x) => x.to)).join(" and "); o.tone = real.some((x) => x.urgent) || R === "USC" ? "red" : "amber"; o.sub = real[0].how; }
+    else if (o.gate === "ask") { o.decision = "decide"; o.title = "Decide: would secondary care change the outcome?"; o.tone = "amber"; o.sub = "Frailty class " + r.cls + ", not acutely unwell"; }
+    else if (wait) { o.decision = "wait"; o.title = R === "FITNR" ? "FIT not returned: chase before referring" : "Not ready to decide: complete the tests"; o.tone = "amber"; o.sub = r.action; }
+    else if (o.refer.length) { o.decision = "advice"; o.title = "Treat in primary care, with specialist advice"; o.tone = "teal"; o.sub = o.refer.map((x) => x.to + ": " + x.how).join("; "); }
+    else { o.decision = "none"; o.title = R === "NIL" ? "No referral needed" : "Don't refer: treat in primary care"; o.tone = "green"; o.sub = o.gate ? "Record the decision and safety-net. The pathway stops here." : r.routeName; }
+    /* 6. What the person in front of the patient does */
+    if (o.decision === "wait") o.actions.push(r.action);
+    if (o.decision !== "refer" || o.refer.every((x) => !x.urgent)) { if (r.id || r.cat === "FID") o.actions.push("Start treatment: " + r.iron); }
+    if (o.decision === "refer") o.actions.push("Include in the referral: Hb, MCV, ferritin, CRP, TSAT, FIT, coeliac serology, eGFR, Clinical Frailty Scale, antithrombotics and the reason for referral.");
+    if (o.decision === "none" || o.decision === "advice") o.actions.push(r.monitoring);
+    if (R === "PREM") o.actions.push("Coeliac serology, menstrual history and diet. Refer if serology is positive, or IDA persists, recurs or is out of proportion to menstrual loss.");
+    o.actions.push(r.safety);
+    if (s.role === "ACP" && (o.gate === "declines" || o.gate === "no-change" || o.gate === "ask")) o.signoff.push("Discuss a decision not to refer with the supervising GP and record it.");
+    if (s.role === "ACP") o.signoff.push("Refer within your scope of practice; discuss with a GP if outside it.");
+    if (s.role === "Practice nurse or pharmacist") o.signoff.push("Discuss with a GP or ACP before referring or deciding not to refer. You can request the missing bloods, FIT and coeliac serology.");
+    return o;
+  }
+
+  function hospital(i, r, s, o, frail, stopped, haemSame, haemUrg, haemAdv) {
+    const R = r.route, notInv = stopped || r.out === "NOT RECOMMENDED" || r.out === "TREAT AND MONITOR";
+    let lvl, lead, also = [];
+    if (R === "DAY" || haemSame) { lvl = 1; lead = R === "DAY" ? "Acute medicine" : "Haematology"; if (R === "DAY") also.push("Gastroenterology (endoscopy once stable)"); if (R === "DAY" && haemSame) also.push("Haematology"); }
+    else if (R === "USC") { lvl = notInv ? 5 : 2; lead = "Gastroenterology"; }
+    else if (R === "UNC" || R === "SB") { lvl = notInv ? 5 : 3; lead = "Gastroenterology"; }
+    else if (["FER", "IND", "FITREQ", "FITNR"].indexOf(R) > -1) { lvl = 3; lead = "Gastroenterology"; o.notes.push("Work-up incomplete: " + r.action); }
+    else if (R === "PREG") { lvl = 3; lead = "Obstetrics (maternity)"; also.push("Gastroenterology if FIT is positive or there is a red flag"); }
+    else if (R === "OTH") { lvl = 4; lead = "Haematology"; }
+    else if (R === "FID" || R === "FIDNA") { lvl = 4; lead = "Specialty treating the cause (cardiology, renal, rheumatology, oncology)"; }
+    else if (R === "PNR" || R === "PREM" || R === "NAID") { lvl = 4; lead = "Primary care (discharge with advice)"; }
+    else { lvl = 5; lead = "Primary care"; }
+    if (haemUrg && lvl > 2) { lvl = 2; if (lead.indexOf("Gastroenterology") !== 0 && lead.indexOf("Obstetrics") !== 0) lead = "Haematology"; }   /* possible blood cancer outranks the GI route */
+    if (haemUrg && lead !== "Haematology") also.push("Haematology (urgent)");
+    else if (haemAdv && lead !== "Haematology") also.push("Haematology (advice)");
+    otherReferrals(i, r).forEach((x) => also.push(x.to + " (" + x.how.charAt(0).toLowerCase() + x.how.slice(1) + ")"));
+    const T = TRIAGE[lvl - 1];
+    o.level = lvl; o.title = "Triage " + lvl + ": " + T[1]; o.tone = T[2]; o.lead = lead; o.also = uniq(also);
+    o.sub = "Lead specialty: " + lead + (o.also.length ? ". Also: " + o.also.join("; ") : "");
+    if (lvl === 5 && r.grp) o.notes.push(stopped ? (i.wish === "Declines" ? "The patient declines investigation." : "Investigation would not change care.") + " Treat, monitor and record the decision." : "Frailty class " + r.cls + ": " + r.out.toLowerCase() + ". " + r.low + ".");
+    /* Is the patient with the right specialty? */
+    const to = lead.indexOf("Specialty") === 0 ? "the s" + lead.slice(1) : lead;
+    const has = (x) => lead.indexOf(x) === 0 || o.also.some((a) => a.indexOf(x) === 0);
+    if (s.spec && s.spec !== "Other") {
+      if (lead.indexOf(s.spec) === 0) o.fit = "Right specialty: " + s.spec + " leads.";
+      else if (has(s.spec)) o.fit = s.spec + " is involved, but " + lead + " leads. Refer or hand over.";
+      else o.fit = "Not a " + s.spec.toLowerCase() + " problem on these results. " + (lead.indexOf("Primary care") === 0 ? "Discharge to primary care with advice." : "Refer or hand over to " + to + ".");
+    } else if (s.spec === "Other") o.fit = lead.indexOf("Primary care") === 0 ? "Discharge to primary care with advice." : "Refer or hand over to " + to + ".";
+    if (s.spec === "Acute medicine" && R === "DAY") o.actions.push("Resuscitate, group and save, transfuse restrictively (BSG 2021). Ask gastroenterology about endoscopy once stable. Re-enter the IDA pathway before discharge.");
+    if (s.spec === "Haematology" && r.ida) o.actions.push("Confirmed IDA: refer to gastroenterology for the GI search, even if a haematological cause is also being looked for.");
+    /* Sign-off by role */
+    const big = notInv || r.out === "MDT / SHARED DECISION" || r.out === "MODIFIED" || r.out === "INDIVIDUALISE" || lead.indexOf("Primary care") === 0;
+    if (lvl === 1 && s.role !== "Consultant") o.signoff.push("Escalate to the on-call registrar or consultant now.");
+    if (s.role === "Specialist nurse") {
+      const stt = lead === "Gastroenterology" && (R === "USC" || R === "UNC") && (r.cls === "A" || r.cls === "B") && !stopped && s.spec === "Gastroenterology";
+      if (stt) o.signoff.push("Within nurse-led straight-to-test vetting: book " + (r.lgn && r.ugn ? "OGD and colonoscopy (or CT colonography), same day where possible" : r.ugn ? "OGD" : "colonoscopy or CT colonography") + " under the local protocol.");
+      else if (lvl !== 1) o.signoff.push("Outside nurse-led vetting" + (r.cls === "?" ? " (no frailty class)" : r.grp && "CDE".indexOf(r.cls) > -1 ? " (frailty class " + r.cls + ")" : stopped ? " (decision not to investigate)" : "") + ": needs consultant review.");
+    }
+    if (s.role === "Other doctor" && big && lvl !== 1) o.signoff.push("Needs consultant sign-off: " + (notInv ? "decision not to investigate" : lead.indexOf("Primary care") === 0 ? "discharge" : "modified or shared-decision investigation") + ".");
+    if (s.role === "Consultant" && r.out === "MDT / SHARED DECISION") o.signoff.push("Consider MDT discussion and a shared decision with the patient and family.");
+    if (lvl !== 5 && (r.id || r.cat === "FID")) o.actions.push("Iron: " + r.iron);
+    return o;
+  }
+  const uniq = (a) => a.filter((x, k) => a.indexOf(x) === k);
+
   /* The guide's 14 worked cases (section 12). None is a real patient. */
   const no = (list) => list.reduce((o, x) => ((o[x[0]] = "No"), o), {});
   const base = () => ({ age: null, sex: "", meno: "", hb: null, lln: null, mcv: null, wbc: null, neut: null, plt: null, film: "", retic: "", fer: null, crp: null, tsat: null, hrc: null, rethb: null,
@@ -302,6 +429,6 @@
     { id: "14", label: "74M, Hb 64, melaena", what: "Same-day acute assessment", i: ex({ age: 74, sex: "Male", hb: 64, fer: 9, cfs: 3 }, ["bleed"]) }
   ];
 
-  const api = { THRESHOLDS, defaults, ROUTES, ironStatus, MATRIX, CLASSES, GROUP_NAMES, RED_FLAGS, CONDITIONS, GROUPS, FLAGS, HAEM_TRIGGERS, calc, investigations, CASES };
+  const api = { TRIAGE, SPECIALTIES, ROLES, pathway, THRESHOLDS, defaults, ROUTES, ironStatus, MATRIX, CLASSES, GROUP_NAMES, RED_FLAGS, CONDITIONS, GROUPS, FLAGS, HAEM_TRIGGERS, calc, investigations, CASES };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.IdaLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -152,4 +152,25 @@ require("./ida-workbook-cases.json").forEach((c, k) => {
   ["route", "cat", "cls", "out", "haem", "low", "up", "iron", "missing"].forEach((f) => is("IDA workbook case " + (k + 1) + " " + f, r[f === "cls" ? "cls" : f], c.x[f]));
 });
 
+/* ---- IDA: community and hospital set-ups ---- */
+const PW = (k, set, extra) => { const i = Object.assign({}, IDA.CASES[k].i, extra || {}); return IDA.pathway(i, IDA.calc(i, IT), set); };
+const GP = { setting: "Community", role: "GP" }, ACP = { setting: "Community", role: "ACP" };
+is("IDA GP: fast track refers to gastroenterology", PW(0, GP).title, "Refer: Gastroenterology");
+is("IDA GP: same day goes to acute medicine", PW(13, GP).title, "Refer: Acute medicine (or GI bleed service)");
+is("IDA GP: frail class D with no answer asks", PW(4, GP, { bene: "" }).decision, "decide");
+is("IDA GP: frail class D, would not change care: don't refer", PW(4, GP, { bene: "No" }).decision, "none");
+is("IDA GP: frail class D, would change care: refer", PW(4, GP, { bene: "Yes" }).decision, "refer");
+is("IDA GP: class E gets advice and guidance", PW(10, GP).decision, "advice");
+is("IDA GP: declines stops the pathway", PW(0, GP, { wish: "Declines" }).decision, "none");
+is("IDA GP: no FIT yet, complete tests", PW(12, GP).decision, "wait");
+is("IDA GP: macrocytic with low counts refers to haematology", PW(7, GP).title, "Refer: Haematology");
+is("IDA ACP: not referring a frail patient prompts GP discussion", /supervising GP/.test(PW(4, ACP, { bene: "No" }).signoff.join(" ")), true);
+is("IDA nurse: fit fast track within straight-to-test", /straight-to-test/.test(PW(0, { setting: "Hospital", role: "Specialist nurse", spec: "Gastroenterology" }).signoff.join(" ")), true);
+is("IDA nurse: class D needs consultant", /consultant review/.test(PW(4, { setting: "Hospital", role: "Specialist nurse", spec: "Gastroenterology" }).signoff.join(" ")), true);
+is("IDA hospital: same day is triage 1", PW(13, { setting: "Hospital", role: "Consultant", spec: "Acute medicine" }).level, 1);
+is("IDA hospital: class E fast track is triage 5", PW(10, { setting: "Hospital", role: "Consultant", spec: "Gastroenterology" }).level, 5);
+is("IDA hospital: IDA seen in haematology goes to gastroenterology", /Gastroenterology/.test(PW(0, { setting: "Hospital", role: "Consultant", spec: "Haematology" }).fit), true);
+is("IDA hospital: urgent haematology trigger lifts to triage 2", PW(7, { setting: "Hospital", role: "Consultant", spec: "Haematology" }).level, 2);
+is("IDA other doctor: not investigating needs consultant", /consultant sign-off/.test(PW(10, { setting: "Hospital", role: "Other doctor", spec: "Gastroenterology" }).signoff.join(" ")), true);
+
 console.log(pass + " checks passed, " + fail + " failed."); process.exit(fail ? 1 : 0);

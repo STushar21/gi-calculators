@@ -176,5 +176,10 @@ Matches the recalculated workbook (ferritin limits set to 30 and 148 in the work
 4. With age, sex or Hb missing, the site lists what to enter instead of "complete the yellow cells".
 5. Saved cases 8 and 14 needed a CFS (and case 14 a ferritin) to give the class and iron status the workbook saved; the examples add CFS 3 and ferritin 9.
 
+Community and hospital set-ups (added December 2026, not in the workbook): the form starts with who is seeing the patient. `pathway()` in `js/ida-logic.js` sits on top of the workbook result and never changes the route, class or tests.
+- Community (GP, ACP, practice nurse or pharmacist): refer or not, and to whom (acute medicine same day, gastroenterology suspected cancer or urgent, haematology, maternity, gynaecology, urology). Frail patients (class D or E) who are not acutely unwell: the clinician decides whether secondary care would change the outcome; if not, iron is started in primary care and the pathway stops. Class E gets Advice and Guidance rather than a referral for tests.
+- Hospital (consultant, specialist nurse, other doctor, and their specialty): triage 1 same day, 2 urgent suspected cancer, 3 urgent non-cancer, 4 routine, 5 not for investigation; the lead specialty; and whether the patient is with the right one.
+- Who decides follows usual NHS practice, by the owner's instruction, until a local scheme of delegation replaces it: ACPs refer within scope and discuss not referring a frail patient with the GP; practice nurses and pharmacists discuss with a GP; specialist nurses vet straight-to-test for fast track and urgent IDA in classes A and B; decisions not to investigate, to modify tests or to discharge need a consultant.
+
 To review: the frailty matrix, the Hb 70 same-day limit and the cell count limits are local proposals in the workbook, and the tool is not yet approved by a governance group.
 
