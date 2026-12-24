@@ -1,6 +1,6 @@
 # GI Decision Making Tools: setup guide
 
-Four tabs on one website: polyp surveillance, endoscopy at 75 and over, IBD decision tools, and dysphagia decision tools. The SIBO breath test calculator is now its own site, GI Breath Test.
+Five tabs on one website: polyp surveillance, endoscopy at 75 and over, IBD decision tools, dysphagia decision tools, and the iron deficiency anaemia (IDA) fast track. The SIBO breath test calculator is now its own site, GI Breath Test.
 No coding knowledge needed. Do the steps in order.
 
 ## 1. Open it on your Mac
@@ -71,8 +71,9 @@ After one visit it also opens without a connection.
 | `js/elder-page.js` | Endoscopy 75+ form and results |
 | `js/ibd-logic.js` | IBD rules: escalation, treat to target, non-response timing, starting a biologic, CRC surveillance, and the reference tables |
 | `js/dysphagia-logic.js` | Dysphagia rules: the nine workbook tabs T1 to T9 |
-| `js/tools-page.js` | Shared page builder for the IBD and Dysphagia tabs, which are made of several small tools |
-| `js/ibd-page.js`, `js/dysphagia-page.js` | The questions and results for each small tool |
+| `js/ida-logic.js` | IDA fast track rules: every Calc formula, the routes, frailty matrix, iron status, risk factors, haematology and thresholds |
+| `js/tools-page.js` | Shared page builder for the IBD, Dysphagia and IDA tabs, which are made of several small tools |
+| `js/ibd-page.js`, `js/dysphagia-page.js`, `js/ida-page.js` | The questions and results for each small tool |
 | `js/report-logic.js` | Report wording, and the rules for what patients are told |
 | `js/report-page.js` | Report window and template |
 | `js/app.js` | Tabs and the copy button |
@@ -81,7 +82,7 @@ After one visit it also opens without a connection.
 
 ## Reports
 
-**Create report** makes a doctor or patient report for polyps and 75+. The IBD and Dysphagia tools make a doctor report only, because they are for MDT and clinician use. They all use one template: `sheet()` in `js/report-page.js`, styled under "THE REPORT TEMPLATE" in `css/styles.css`. The wording is in `js/report-logic.js`.
+**Create report** makes a doctor or patient report for polyps and 75+. The IBD, Dysphagia and IDA tools make a doctor report only, because they are for MDT and clinician use. They all use one template: `sheet()` in `js/report-page.js`, styled under "THE REPORT TEMPLATE" in `css/styles.css`. The wording is in `js/report-logic.js`.
 
 - BSG decides the polyp plan. The doctor report still shows every guideline.
 - A patient report can't be printed until a clinician adds what happens next and ticks the review box. Any change after that clears the tick.
@@ -165,3 +166,15 @@ The site was checked on 21 December 2026 against WCAG 2.2 AA, the UK public sect
 - Nothing typed about a patient is saved or sent. Only the report heading is remembered, on that device.
 - Do not add names or NHS numbers, and do not add patient storage without your Trust's information governance team.
 - Software that gives patient-specific recommendations can count as a medical device in the UK, whatever its disclaimer says. Ask your Trust's digital or clinical safety team before colleagues use it for patient care.
+
+**IDA fast track: from IDA_Fast_Track_Decision_Tool.xlsx and IDA_Fast_Track_Guide.pdf**
+
+Matches the recalculated workbook (ferritin limits set to 30 and 148 in the workbook copy) on 388 random cases, about 38,000 values, covering all 18 routes, and reproduces the 14 saved worked cases. Deliberate differences:
+1. Ferritin limits, on the owner's instruction (December 2026): absolute deficiency below 30 (workbook 45); absolute deficiency unlikely above 148 (workbook 150). The 100 (inflammation) and 200 (haemodialysis) limits are unchanged. Wording that quotes these limits follows them ("101 to 148"). Both can be changed on the Thresholds tab, saved on that device only.
+2. Effect on the saved cases: case 2 (ferritin 38, TSAT 9%) now reads "iron deficiency with inflammation" instead of "absolute iron deficiency". Its route, class and endoscopy decision do not change.
+3. Ticks can't be left blank, so an unticked red flag, condition or comorbidity flag is a No, and the "unanswered" counts in Missing information never appear. The workbook reads blanks as No too.
+4. With age, sex or Hb missing, the site lists what to enter instead of "complete the yellow cells".
+5. Saved cases 8 and 14 needed a CFS (and case 14 a ferritin) to give the class and iron status the workbook saved; the examples add CFS 3 and ferritin 9.
+
+To review: the frailty matrix, the Hb 70 same-day limit and the cell count limits are local proposals in the workbook, and the tool is not yet approved by a governance group.
+

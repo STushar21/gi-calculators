@@ -1,5 +1,5 @@
 /* ============================================================
-   SHARED PAGE BUILDER for tabs made of several small tools (IBD, Dysphagia).
+   SHARED PAGE BUILDER for tabs made of several small tools (IBD, Dysphagia, IDA fast track).
    Each tool is described in ibd-page.js or dysphagia-page.js as a list of
    fields and a view() that turns the answers into a result.
    Nothing entered is saved or sent anywhere.
@@ -14,7 +14,7 @@ window.ToolPage = (function () {
     const id = uid + "-" + (f.name || f.title || "").replace(/\W/g, "");
     const hint = f.hint ? `<small class="fhint">${esc(f.hint)}</small>` : "";
     const wrap = (inner) => `<div class="fld" data-f="${esc(f.name || "")}">${inner}</div>`;
-    if (f.type === "sec") return `</section><section class="sec">${f.title ? `<h3>${esc(f.title)}</h3>` : ""}${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ""}`;
+    if (f.type === "sec") return `</section><section class="sec${f.split ? " split" : ""}">${f.title ? `<h3>${esc(f.title)}</h3>` : ""}${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ""}`;
     if (f.type === "html") return wrap(f.html);
     if (f.type === "select") return wrap(`<label class="field"><span>${esc(f.label)}${hint}</span><select name="${f.name}">${opt("", f.placeholder || "Choose")}${f.options.map((o) => (Array.isArray(o) ? opt(o[0], o[1]) : opt(o, o))).join("")}</select></label>`);
     if (f.type === "number") return wrap(`<label class="field"><span>${esc(f.label)}${hint}</span><input type="number" name="${f.name}" inputmode="decimal" min="${f.min ?? ""}" max="${f.max ?? ""}" step="${f.step || "any"}"></label>`);
@@ -67,8 +67,8 @@ window.ToolPage = (function () {
     const page = document.getElementById("page-" + cfg.id);
     const views = cfg.tools.map((t) => [t.id, t.tab]);
     page.innerHTML = `<div class="subtabs" role="tablist" aria-label="${esc(cfg.title)}">${views.map(([id, t], n) => `<button type="button" role="tab" id="${cfg.id}-t-${id}" aria-controls="${cfg.id}-v-${id}" data-view="${id}" aria-selected="${!n}">${esc(t)}</button>`).join("")}</div>
-      ${cfg.tools.map((t, n) => `<div id="${cfg.id}-v-${t.id}" role="tabpanel" aria-labelledby="${cfg.id}-t-${t.id}"${n ? " hidden" : ""}>${t.reference ? `<div class="head"><h2>${esc(t.title)}</h2></div><div class="refbody">${t.reference(table)}</div>` : `
-        <div class="head"><div><h2>${esc(t.title)}</h2>${t.intro ? `<p class="lede">${esc(t.intro)}</p>` : ""}</div><div class="acts"><button class="btn" type="button" data-act="reset">Start again</button><button class="btn main" type="button" data-act="report" disabled>Create report</button></div></div>
+      ${cfg.tools.map((t, n) => `<div id="${cfg.id}-v-${t.id}" role="tabpanel" aria-labelledby="${cfg.id}-t-${t.id}"${n ? " hidden" : ""}>${t.reference ? `<div class="head"><div><h2>${esc(t.title)}</h2>${t.intro ? `<p class="lede">${esc(t.intro)}</p>` : ""}</div></div><div class="refbody">${t.reference(table)}</div>` : `
+        <div class="head"><div><h2>${esc(t.title)}</h2>${t.intro ? `<p class="lede">${esc(t.intro)}</p>` : ""}</div><div class="acts">${t.examples ? `<div class="exmenu"><button class="btn" type="button" data-act="example" aria-expanded="false" aria-controls="${cfg.id}-ex-${t.id}">Load example</button><div class="exlist" id="${cfg.id}-ex-${t.id}" hidden>${t.examples.map((x, n) => `<button type="button" data-ex="${n}"><b>${esc(x.label)}</b><small>${esc(x.what)}</small></button>`).join("")}</div></div>` : ""}<button class="btn" type="button" data-act="reset">Start again</button><button class="btn main" type="button" data-act="report" disabled>Create report</button></div></div>
         <div class="cols"><form class="form" autocomplete="off" onsubmit="return false"><section class="sec">${t.fields.map((f) => field(f, cfg.id + "-" + t.id)).join("")}</section></form><div class="results" aria-live="polite"></div></div>
 `}</div>`).join("")}`;
     page.querySelectorAll(".sec").forEach((s) => { if (!s.textContent.trim() && !s.querySelector("input,select")) s.remove(); });
@@ -78,7 +78,8 @@ window.ToolPage = (function () {
       const a = document.createElement("div"), b = document.createElement("div"); a.className = b.className = "fcol";
       if (secs.length < 2) { secs.forEach((s) => a.appendChild(s)); f.appendChild(a); f.parentNode.classList.add("one"); return; }
       const w = secs.map((s) => s.querySelectorAll(".field, .tick, tr").length + 1), total = w.reduce((x, y) => x + y, 0);
-      let run = 0; secs.forEach((s, k) => { (run >= total / 2 - w[k] / 3 ? b : a).appendChild(s); run += w[k]; });
+      const at = secs.findIndex((s) => s.classList.contains("split"));   /* a section marked split: true starts the second panel */
+      let run = 0; secs.forEach((s, k) => { (at > 0 ? k >= at : run >= total / 2 - w[k] / 3) ? b.appendChild(s) : a.appendChild(s); run += w[k]; });
       if (!b.children.length) b.appendChild(a.lastElementChild);
       f.appendChild(a); f.appendChild(b);
     });
@@ -111,6 +112,19 @@ window.ToolPage = (function () {
       const box = document.getElementById(cfg.id + "-v-" + t.id);
       box.querySelector("form").addEventListener("input", () => render(t));
       box.querySelector("[data-act=reset]").addEventListener("click", () => { box.querySelector("form").reset(); render(t); window.scrollTo(0, 0); });
+      if (t.examples) {
+        const btn = box.querySelector("[data-act=example]"), list = btn.nextElementSibling, form = box.querySelector("form");
+        const menu = (open) => { list.hidden = !open; btn.setAttribute("aria-expanded", open); if (open) list.querySelector("button").focus(); };
+        btn.addEventListener("click", () => menu(list.hidden));
+        list.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-ex]"); if (!b) return;
+          const x = t.examples[Number(b.dataset.ex)]; form.reset();
+          Object.keys(x.values).forEach((k) => { const el = form.elements[k]; if (!el) return; if (el.type === "checkbox") el.checked = !!x.values[k]; else el.value = x.values[k]; });
+          menu(false); btn.focus(); render(t); if (window.App) App.toast(x.label + " example loaded. Not a real patient.");
+        });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !list.hidden) { menu(false); btn.focus(); } });
+        document.addEventListener("click", (e) => { if (!list.hidden && !e.target.closest(".exmenu")) menu(false); });
+      }
       box.querySelector("[data-act=report]").addEventListener("click", () => {
         const x = last[t.id]; if (!x) return;
         ReportPage.open("tool", { file: cfg.file + " " + t.tab.toLowerCase(), title: t.reportTitle || t.title + " report", date: t.dateLabel || "Date", inputs: answers(t, x.v), r: x.r, footnote: cfg.footnote });
@@ -118,7 +132,11 @@ window.ToolPage = (function () {
       render(t);
     });
     show(view);
-    return { render: () => cfg.tools.forEach(render) };
+    /* Redraw the reference tabs, for when their content depends on settings */
+    const refresh = () => cfg.tools.forEach((t) => { if (t.reference && !t.keep) document.getElementById(cfg.id + "-v-" + t.id).querySelector(".refbody").innerHTML = t.reference(table); });
+    const api = { render: () => cfg.tools.forEach(render), refresh };
+    if (cfg.after) cfg.after(page, api);
+    return api;
   }
   return { mount, read, answers, esc, table };
 })();

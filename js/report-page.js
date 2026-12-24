@@ -16,7 +16,7 @@
     polyp: { file: "polyp surveillance", date: "Date of colonoscopy", checks: () => L.polypChecks(data.i, data.r), doctor: (o) => L.polypDoctor(data.i, data.r, o), patient: (o) => L.polypPatient(data.i, data.r, o) },
     elder: { file: "endoscopy decision", date: "Date of decision", checks: () => L.elderChecks(data.i, st), doctor: (o) => L.elderDoctor(data.i, data.r, o), patient: (o) => L.elderPatient(data.i, data.r, o),
       suggest: () => L.elderOutcome(data.r), outcomes: () => Object.keys(L.ELDER_OUTCOMES).map((k) => [k, L.ELDER_OUTCOMES[k]]) },
-    /* The IBD and Dysphagia tools: doctor report only, they are not for patients */
+    /* The IBD, Dysphagia and IDA tools: doctor report only, they are not for patients */
     tool: { doctorOnly: true, get file() { return data.file; }, get date() { return data.date; }, checks: () => ({ omitted: [] }), doctor: (o) => L.toolDoctor(data, o) }
   };
 

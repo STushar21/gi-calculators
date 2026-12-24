@@ -135,4 +135,21 @@ is("Dys: gastrostomy", D.oropharyngeal({ failed: "Yes", unsafe: "Yes", duration:
 const td = R.toolDoctor({ title: "X report", date: "Date", inputs: [["A", "B"]], r: { headline: "H", rows: [["MDT", "Yes"]] }, footnote: "F" }, { next: "" });
 is("tool report: doctor only", td.audience, "doctor"); is("tool report: text", /MDT: Yes/.test(R.toText(td, {})), true);
 
+/* ---- IDA fast track: the 14 saved cases, then cases recalculated in the workbook (ferritin limits set to 30 and 148) ---- */
+const IDA = require("../js/ida-logic.js"), IT = IDA.defaults();
+is("IDA: ferritin limits 30 and 148", IT.ferAbs + "/" + IT.ferUnl, "30/148");
+[["USC","ABS","A","GO"],["USC","MIX","B","GO, OPTIMISED"],["PREM","ABS","A",""],["UNC","ABS","A","GO"],["UNC","ABS","D","TREAT AND MONITOR"],["FID","FID","B",""],["USC","MIX","A","GO"],["OTH","NONE","A",""],["OTH","NONE","A",""],["SB","ABS","A","GO"],["USC","ABS","E","NOT RECOMMENDED"],["USC","ABS","A","GO"],["FITREQ","ABS","A",""],["DAY","ABS","A",""]].forEach((e, k) => {
+  const r = IDA.calc(IDA.CASES[k].i, IT);
+  is("IDA case " + (k + 1), [r.route, r.cat, r.cls, r.grp ? r.out : ""].join(" | "), e.join(" | "));
+});
+is("IDA: ferritin 29 is absolute", IDA.calc(Object.assign({}, IDA.CASES[0].i, { fer: 29 }), IT).cat, "ABS");
+is("IDA: ferritin 30 without TSAT is uncertain", IDA.calc(Object.assign({}, IDA.CASES[0].i, { fer: 30 }), IT).cat, "IND");
+is("IDA: ferritin 149, no TSAT, no inflammation: unlikely", IDA.calc(Object.assign({}, IDA.CASES[0].i, { fer: 149 }), IT).cat, "NONE");
+is("IDA: workbook thresholds give 45", IDA.calc(Object.assign({}, IDA.CASES[0].i, { fer: 40 }), Object.assign({}, IT, { ferAbs: 45 })).cat, "ABS");
+require("./ida-workbook-cases.json").forEach((c, k) => {
+  const i = JSON.parse(JSON.stringify(c.i)); ["r", "c", "f"].forEach((g) => Object.keys(i[g]).forEach((x) => { if (i[g][x] === "") delete i[g][x]; }));
+  const r = IDA.calc(i, IT);
+  ["route", "cat", "cls", "out", "haem", "low", "up", "iron", "missing"].forEach((f) => is("IDA workbook case " + (k + 1) + " " + f, r[f === "cls" ? "cls" : f], c.x[f]));
+});
+
 console.log(pass + " checks passed, " + fail + " failed."); process.exit(fail ? 1 : 0);

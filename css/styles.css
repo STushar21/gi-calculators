@@ -356,3 +356,30 @@ body.reporting { overflow: hidden; }
   .sheet.doctor td:nth-child(4) { white-space: nowrap; }
   .sheet.doctor { font-size: 9.5pt; line-height: 1.3; } .sheet.doctor footer { margin-top: 8px; } .sheet.doctor .r-small { margin-top: 8px; }
 }
+
+/* ---- Load example menu (shared builder) ---- */
+.exmenu { position: relative; }
+.exlist { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; width: min(340px, 86vw); max-height: min(70vh, 560px); overflow-y: auto; background: var(--sheet); border: 1px solid var(--field); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.16); padding: 6px; }
+.exlist button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 7px; padding: 10px 12px; min-height: 44px; color: var(--ink); font: inherit; cursor: pointer; }
+.exlist button:hover, .exlist button:focus-visible { background: var(--well); }
+.exlist b { display: block; font-weight: 600; } .exlist small { display: block; color: var(--soft); font-size: .8125rem; }
+
+/* ---- IDA fast track ---- */
+.ida-why { font-size: .875rem; color: var(--soft); margin-top: 8px; }
+.ida-why b { color: var(--ink); font-weight: 600; margin-right: 4px; }
+.ida-sub { margin: 4px 0 8px; }
+.ida-h { font-size: 1.0625rem; font-weight: 600; margin: 18px 0 0; }
+.ida-tests { list-style: none; margin: 0; padding: 0; }
+.ida-tests li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--line); align-items: start; }
+.ida-tests li:first-child { border-top: 0; padding-top: 0; }
+.ida-tests .tn { font-weight: 600; font-size: .9375rem; }
+.ida-tests small { grid-column: 1 / -1; color: var(--soft); font-size: .8125rem; }
+.st { font-size: .8125rem; font-weight: 600; border-radius: 999px; padding: 2px 10px; white-space: nowrap; border: 1px solid transparent; }
+.st-act { background: var(--teal); color: var(--on-teal, #fff); }
+.st-bad { background: var(--red-pale); color: var(--red); border-color: var(--red); }
+.st-maybe { background: var(--amber-pale); color: var(--amber); }
+.st-done { background: var(--teal-pale); color: var(--ink); }
+.st-quiet { background: var(--well); color: var(--soft); font-weight: 500; white-space: normal; text-align: right; }
+.ida-in { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ida-in input { width: 92px; min-height: 40px; padding: 6px 8px; border: 1px solid var(--field); border-radius: 6px; background: var(--well); color: var(--ink); font: inherit; }
+.ida-set th label { font-weight: 600; }

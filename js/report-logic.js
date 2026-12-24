@@ -137,6 +137,7 @@
       ["Complexity", E.BANDS[r.band] + ": " + r.bandWhy + (r.bandShift ? ". " + (r.bandShift === 2 ? "Two" : "One") + " worse, maximum E" : ". No change"), E.CLASS[r.final]],
       ["Matrix", "Final class " + E.CLASS[r.final] + ", tier " + i.tier, r.outcome.label]] });
     if (r.prompts.length) b.push({ type: "list", title: "Prompts", items: r.prompts });
+    (x.after || []).forEach((s) => b.push({ type: "facts", title: s.title, rows: s.rows }));
     if (o.next) b.push({ type: "next", title: "Clinician's decision and plan", text: o.next });
     b.push({ type: "small", text: "Proposed local framework, not a validated score. Supports shared decision-making and does not replace it. Age alone is not an exclusion." });
     return { title: "Endoscopy decision report", audience: "doctor", dateLabel: "Date of decision", blocks: b };
@@ -150,7 +151,10 @@
     if (d.inputs.length) b.push({ type: "facts", title: "Findings entered", rows: d.inputs });
     if (x.table) b.push({ type: "table", title: "Each timepoint", head: ["Timepoint", "Target", "Status"], rows: x.table });
     if (r.rows && r.rows.length) b.push({ type: "facts", title: r.rowsTitle || "Result", rows: r.rows });
+    (x.sections || []).forEach((s) => s.rows.length && b.push({ type: "facts", title: s.title, rows: s.rows }));
+    (x.tables || []).forEach((t) => t.rows.length && b.push({ type: "table", title: t.title, head: t.head, rows: t.rows }));
     (r.lists || []).forEach((l) => b.push({ type: "list", title: l.title, items: l.items }));
+    (x.after || []).forEach((s) => b.push({ type: "facts", title: s.title, rows: s.rows }));
     if (o.next) b.push({ type: "next", title: "Clinician's decision and plan", text: o.next });
     b.push({ type: "small", text: d.footnote });
     return { title: d.title, audience: "doctor", dateLabel: d.date, blocks: b };
